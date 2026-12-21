@@ -498,22 +498,68 @@ body[data-view=career] .stadium::after{background:linear-gradient(180deg,rgba(6,
 .step .pm.plus:not(:disabled){background:var(--me);color:#2a1404}
 .step .cnt{min-width:34px;text-align:center;font:700 16px/1 'Space Grotesk'}
 .step .cnt small{display:block;font:600 9.5px Inter;color:var(--mute);margin-top:2px}
-/* negozio */
-.packs{display:flex;flex-direction:column;gap:12px}
-.pk{display:flex;align-items:center;gap:14px;padding:14px}
-.pkart{position:relative;width:84px;height:116px;flex:none;border-radius:10px;transform:rotate(-5deg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#fff;text-align:center;overflow:hidden;background:linear-gradient(160deg,#2c8a5e,#14523a 55%,#0e3a29);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25),0 10px 20px rgba(0,0,0,.45)}
-.pkart::before{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 4px,transparent 4px 8px)}
-.pkart::after{content:'';position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.4) 50%,transparent 60%);animation:shine 3.2s ease-in-out infinite}
+/* edicola */
+.edic{position:relative;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#1f4a37,#163a2b);box-shadow:inset 0 0 0 2px #0f2a1f,0 14px 30px rgba(0,0,0,.45);padding:0 10px 12px}
+.tenda{position:relative;height:24px;margin:0 -10px;background:repeating-linear-gradient(90deg,#c0392b 0 28px,#f3ecdf 28px 56px);box-shadow:0 4px 8px rgba(0,0,0,.35);z-index:1}
+.tenda::after{content:'';position:absolute;left:0;right:0;bottom:-10px;height:10px;background:radial-gradient(circle at 14px 0,#c0392b 13px,transparent 14px) 0 0/56px 10px repeat-x,radial-gradient(circle at 42px 0,#f3ecdf 13px,transparent 14px) 0 0/56px 10px repeat-x}
+.insegna{margin:15px auto 9px;width:max-content;max-width:100%;font:700 12.5px 'Space Grotesk';letter-spacing:.22em;color:#f6d77a;background:#0c2219;border:2px solid #c9a44a;border-radius:6px;padding:4px 12px;text-shadow:0 0 8px rgba(246,215,122,.5);white-space:nowrap}
+.insegna b{color:#fff}
+.edk{display:flex;align-items:flex-end;gap:9px;margin:0 2px 10px}
+.edav{width:58px;height:58px;flex:none;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #c9a44a,0 4px 10px rgba(0,0,0,.4)}
+.edav svg{width:100%;height:100%;display:block}
+.bubble{position:relative;flex:1;background:#f7f5ef;color:#17201b;border-radius:14px 14px 14px 4px;padding:8px 11px;font-size:13px;line-height:1.35;box-shadow:0 4px 10px rgba(0,0,0,.3);animation:pop2 .25s ease-out}
+.bubble b{display:block;font:700 10.5px 'Space Grotesk';letter-spacing:.08em;text-transform:uppercase;color:#1d5a3c;margin-bottom:1px}
+@keyframes pop2{from{transform:scale(.94);opacity:.3}}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:12px 8px;padding:15px 9px 9px;border-radius:12px;background:radial-gradient(circle,rgba(0,0,0,.32) 1.5px,transparent 2px) 0 0/14px 14px,linear-gradient(180deg,#24553f,#1c4533);box-shadow:inset 0 2px 8px rgba(0,0,0,.4)}
+.hook{position:relative;padding:0;background:transparent;color:inherit;min-height:0;display:flex;flex-direction:column;align-items:center;border-radius:8px;transition:transform .15s}
+.hook .clip{position:relative;width:20px;height:9px;border-radius:3px 3px 1px 1px;background:linear-gradient(180deg,#e3e6ea,#8d939c);box-shadow:0 1px 2px rgba(0,0,0,.5);margin-bottom:-4px;z-index:2}
+.hook .clip::before{content:'';position:absolute;left:50%;top:-8px;width:2px;height:8px;margin-left:-1px;background:#9aa0a8}
+.hook .bp{transform:rotate(var(--tilt,0deg));transform-origin:50% 0}
+.hook:nth-child(odd) .bp{--tilt:-2deg}.hook:nth-child(3n) .bp{--tilt:2.5deg}
+.hook .hp{margin-top:5px;font:700 11px 'Space Grotesk';color:#f6d77a;display:flex;align-items:center;gap:3px;white-space:nowrap}
+.hook .hp svg.i{width:12px;height:12px}
+.hook .hp small{font:600 9.5px Inter;color:#b9d6c4;margin-left:2px}
+.hook.sel{transform:translateY(-3px)}
+.hook.sel .bp{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--gold),0 10px 22px rgba(0,0,0,.5)}
+.hook.lock .bp{filter:grayscale(.9) brightness(.5)}
+.hook.lock .hp{color:#c3d3c9}
+.hook.empty{aspect-ratio:.68;margin-top:5px;border:2px dashed rgba(255,255,255,.1);border-radius:6px;pointer-events:none}
+.bp{position:relative;container-type:inline-size;display:flex;flex-direction:column;width:100%;aspect-ratio:.68;border-radius:6px;overflow:hidden;background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3),0 6px 14px rgba(0,0,0,.45);color:#fff}
+.bp::before,.bp::after{content:'';position:absolute;left:0;right:0;height:5%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.42) 0 3px,transparent 3px 6px);z-index:2}
+.bp::before{top:0}.bp::after{bottom:0}
+.bpt{font:700 8cqw 'Space Grotesk';letter-spacing:.16em;text-align:center;padding:10% 0 3%;opacity:.92;white-space:nowrap}
+.bpa{flex:1;min-height:0;margin:0 9%;border-radius:4px;overflow:hidden;border:1.5px solid rgba(255,255,255,.75);background:#1e3a64}
+.bpa img,.bpa svg{width:100%;height:100%;object-fit:cover;object-position:50% 16%;display:block}
+.bpn{font:700 14cqw/1.05 'Space Grotesk';text-align:center;padding:6% 3% 12%;text-shadow:0 1px 0 rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp.lt{color:#2a1a02}.bp.lt .bpn{text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.bps{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.35) 50%,transparent 60%);animation:shine 3.2s ease-in-out infinite;pointer-events:none;z-index:3}
 @keyframes shine{0%{transform:translateX(-60%)}60%,100%{transform:translateX(60%)}}
-.pkart .pkl{font:700 9px 'Space Grotesk';letter-spacing:.2em;opacity:.85}
-.pkart b{font:700 15px/1.05 'Space Grotesk';padding:0 6px;text-shadow:0 2px 0 rgba(0,0,0,.3)}
-.pkart .pkb{width:30px;height:30px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}
-.pkart .pkb svg{width:24px;height:24px;stroke:#17201b}
-.pk.oro .pkart{background:linear-gradient(160deg,#f6d77a,#c99a24 50%,#8a6512);color:#2a1a02}
-.pk.oro .pkart b{text-shadow:0 1px 0 rgba(255,255,255,.4)}
-.pkinfo{flex:1;min-width:0}
-.pkinfo>b{display:block;font:700 18px 'Space Grotesk'}
-.pkinfo>small{display:block;font-size:12.5px;color:var(--mute);margin:3px 0 10px;line-height:1.35}
+.bp.big{width:92px;flex:none;transform:rotate(-4deg)}
+.bp.big .bpn{font-size:12.5cqw}
+.banco{margin-top:12px;padding:12px}
+.bsel{display:flex;gap:14px;align-items:center}
+.binfo{flex:1;min-width:0}
+.binfo>b{display:block;font:700 18px/1.15 'Space Grotesk'}
+.binfo>small{display:block;font-size:12.5px;color:#c3d3c9;line-height:1.35;margin:3px 0 7px}
+.bstat{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin-bottom:8px}
+.bstat span{display:inline-flex;align-items:center;gap:4px}
+.bstat svg{width:15px;height:15px}
+.cbar{position:relative;height:20px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.cbar i{position:absolute;inset:0;width:calc(var(--p)*100%);background:linear-gradient(90deg,#2c9563,var(--ok))}
+.cbar span{position:relative;display:block;text-align:center;font:700 11px/20px Inter;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.bbuy{display:flex;align-items:stretch;gap:8px;margin-top:12px}
+.qty{display:flex;align-items:center;background:rgba(0,0,0,.28);border-radius:14px;padding:3px;flex:none}
+.qty button{width:36px;min-height:42px;padding:0;border-radius:11px;background:rgba(255,255,255,.1);color:var(--ink);font-size:20px}
+.qty span{min-width:44px;text-align:center;line-height:1}
+.qty b{display:block;font:700 18px 'Space Grotesk'}.qty small{font-size:9.5px;color:var(--mute)}
+.cassa{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;padding:3px 10px;border-radius:10px;background:#0b1410;border:2px solid #3a4a42;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.cassa small{font:700 9px Inter;letter-spacing:.1em;text-transform:uppercase;color:#7f9a8a}
+.cassa b{font:700 20px/1.1 'Space Grotesk';color:#ff9a4a;letter-spacing:.06em;font-variant-numeric:tabular-nums;text-shadow:0 0 8px rgba(255,154,74,.55)}
+.bbuy .buyb{flex:none;padding:8px 16px}
+.locked{display:flex;align-items:center;gap:8px;margin-top:12px;padding:12px;border-radius:12px;background:rgba(0,0,0,.25);color:#f3dc9c;font-size:13px}
+.locked svg.i{width:20px;height:20px;flex:none}
+.rv.many{--hcw:60px;gap:10px 6px}
+.rv.many .rvt{font-size:9px;margin-top:5px}
 .buyb{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(180deg,#f2cf6b,#d6a52c);color:#2a1a02;font:700 16px 'Space Grotesk';border-radius:14px;padding:8px 16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 0 #8a6512}
 .buyb:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 0 #8a6512}
 .miss{display:block;font-size:11.5px;color:#ffc9a8;margin-top:6px}
@@ -649,7 +695,7 @@ const D={
  zigzag:{name:'Peppiniello Zig-Zag',arch:"L'ala che dribbla tutti",kind:'G',zones:['ATT','CEN'],cost:3,tec:4,mar:1,kw:['dribbl','esterno'],text:'Dribblatore: chi prova a intercettarlo ha −1 Marcatura. Esterno: può crossare.'},
  libero:{name:'Don Libero',arch:'Il libero vecchio stampo',kind:'G',zones:['DIF'],cost:3,tec:2,mar:4,kw:['copre','costruttore'],text:'Diagonale: intercetta anche a centrocampo. Costruttore: una volta a turno avanza dalla Difesa senza girarsi.'},
  torre:{name:'Torre Barbieri',arch:'Il centravanti di sfondamento',kind:'G',zones:['ATT'],cost:3,tec:3,mar:2,kw:['torre','testa'],text:'Torre: +2 al tiro se in Attacco hai un altro compagno. Colpo di testa: +2 al tiro dopo un Cross.'},
- sara:{name:'Saracinesca Mancuso',arch:'Il portiere pararigori',kind:'P',cost:3,text:'Portiere: va in porta. Una volta a partita, quando un tiro passa e la carta girata non è una Parata!, se ne gira un\'altra.'},
+ sara:{name:'Saracinesca Mancuso',arch:'Il portiere pararigori',kind:'P',cost:3,text:'Portiere: parte in porta. Una volta a partita, quando un tiro passa e la carta girata non è una Parata!, se ne gira un\'altra.'},
  nebbia:{name:'Nebbia',arch:'Il falso nove',kind:'G',zones:['ATT','CEN'],cost:3,tec:3,mar:2,kw:['copre'],text:'Falso nove: può intercettare anche le azioni a centrocampo.'},
  bandiera:{name:'Franco Bandiera',arch:'Il capitano di una vita',kind:'G',zones:['CEN'],cost:4,tec:3,mar:3,kw:['bandiera'],text:'Bandiera: finché è in campo, i compagni hanno +1 Marcatura.'},
  gaetano:{name:'Zio Gaetano',arch:'Il veterano a fine carriera',kind:'G',zones:['CEN'],cost:2,tec:4,mar:2,kw:['esperienza'],text:'Esperienza: dopo ogni sua azione resta girato anche nel turno successivo.'},
@@ -682,6 +728,7 @@ const D={
  protezione:{name:'Protezione palla',kind:'A',cost:1,react:true,text:'Turno avversario: annulla un pressing contro di te. Chi pressava resta girato.'},
  finta:{name:'Finta di corpo',kind:'A',cost:2,react:true,text:'Turno avversario: annulla un pressing e il tuo giocatore scappa via: la palla avanza di una zona.'},
  lettura:{name:'Lettura del gioco',kind:'A',cost:2,react:true,text:'Turno avversario: annulla una carta azione appena giocata dall\'avversario.'},
+ gatto:{name:'Gatto Ferrante',arch:'Il portiere di categoria',kind:'P',cost:1,text:'Portiere: parte in porta. Nessuna abilità speciale, ma non manca mai una partita.'},
  zanzara:{name:'Zanzara Uccelli',arch:'Il portiere-libero',kind:'P',cost:2,text:'Portiere-libero: intercetta Lancio lungo e Filtrante avversari con Marcatura 4, una volta per turno.'},
  lampo:{name:'Lampo Ruggiero',arch:"L'ala tutta corsa",kind:'G',zones:['ATT','CEN'],cost:2,tec:3,mar:1,kw:['scatto'],text:'Scatto: agisce nel turno in cui entra.'},
  treno:{name:'Treno Caputo',arch:'Il terzino che non si ferma',kind:'G',zones:['DIF','CEN'],cost:2,tec:2,mar:2,kw:['sovrap','esterno'],text:'Sovrapposizione: quando avanza, si sposta con la palla. Esterno: può crossare.'},
@@ -706,7 +753,7 @@ const SC={Contropiede:'#b85a1f',Gegenpressing:'#6b3fa0',Catenaccio:'#2f5d8a','Ti
 const SCH={fulmine:'Contropiede',saetta:'Contropiede',rapina:'Contropiede',freccia:'Contropiede',oriundo:'Contropiede',morsa:'Gegenpressing',tenaglia:'Gegenpressing',ventola:'Gegenpressing',polmone:'Gegenpressing',ruspa:'Gegenpressing',roccia:'Catenaccio',catena:'Catenaccio',libero:'Catenaccio',torre:'Catenaccio',cannone:'Catenaccio',ricamo:'Tiki-taka',velluto:'Tiki-taka',nebbia:'Tiki-taka',bandiera:'Tiki-taka',gaetano:'Tiki-taka',magia:'Fantasisti',genio:'Fantasisti',zigzag:'Fantasisti',lampo:'Contropiede',treno:'Contropiede',cobra:'Contropiede',sergente:'Gegenpressing',tritatutto:'Gegenpressing',muraglia:'Catenaccio',avvocato:'Catenaccio',metronomo:'Tiki-taka',geometra:'Tiki-taka',tacco:'Fantasisti',principe:'Fantasisti'};
 const RAR={fulmine:'R',ventola:'R',roccia:'R',ricamo:'R',rapina:'R',freccia:'R',oriundo:'R',libero:'R',torre:'R',nebbia:'R',zigzag:'R',sara:'R',zanzara:'R',cobra:'R',tritatutto:'R',avvocato:'R',metronomo:'R',principe:'R',velo:'R',giroA:'R',finta:'R',lettura:'R',pallonetto:'R',filtrante:'R',raddoppio:'R',cannone:'E',magia:'E',genio:'E',bandiera:'E'};
 const rarOf=id=>RAR[id]||'C',RARN={C:'Comune',R:'Rara',E:'Epica'};
-const FLAV={fulmine:'Lo vedi partire, non lo vedi arrivare.',saetta:'Ha già segnato. Tu ancora lo cerchi.',morsa:'Se passa lui, passa il pallone. Insieme, mai.',tenaglia:'Pulito? No. Efficace? Sempre.',ventola:'«Dalla a me, dalla a me!»',roccia:'Gli attaccanti rimbalzano.',catena:'Diciotto anni di carriera, diciotto anni di urla.',ricamo:'Il pallone, con lui, non fa rumore.',velluto:'Un passaggio, un sorriso, un altro passaggio.',cannone:'Il portiere ha visto partire il tiro. Poi più niente.'};
+const FLAV={gatto:'Non è un fenomeno. Però c\'è sempre.',fulmine:'Lo vedi partire, non lo vedi arrivare.',saetta:'Ha già segnato. Tu ancora lo cerchi.',morsa:'Se passa lui, passa il pallone. Insieme, mai.',tenaglia:'Pulito? No. Efficace? Sempre.',ventola:'«Dalla a me, dalla a me!»',roccia:'Gli attaccanti rimbalzano.',catena:'Diciotto anni di carriera, diciotto anni di urla.',ricamo:'Il pallone, con lui, non fa rumore.',velluto:'Un passaggio, un sorriso, un altro passaggio.',cannone:'Il portiere ha visto partire il tiro. Poi più niente.'};
 const ROLE={DIF:'Difensore',CEN:'Centrocampista',ATT:'Attaccante'};
 const IMG=new Set(['fulmine','saetta','morsa','tenaglia','ventola','roccia','catena','ricamo','velluto','cannone','sara']);
 const DECKS={
@@ -723,7 +770,12 @@ const has=(f,k)=>(D[f.id].kw||[]).includes(k);
 const frOf=id=>SC[SCH[id]||'Neutro'];
 
 /* ---------- stato e statistiche ---------- */
-function mkSide(k,side,form,list){return{k,side,form:form||DECKS[k].form,deck:shuf((list||DECKS[k].list).flatMap(([id,n])=>Array.from({length:n},()=>({u:uid++,id})))),hand:[],prep:2,fiato:2,field:[],porta:[],keeper:null,keeperUsed:false,libUsed:false,goals:0,prepDone:false,stole:false,alto:0,mods:[],flow:null,ment:'eq',charge:0}}
+function mkSide(k,side,form,list){
+  let deck=shuf((list||DECKS[k].list).flatMap(([id,n])=>Array.from({length:n},()=>({u:uid++,id}))));
+  // Il portiere parte sempre in porta: il migliore del mazzo, altrimenti quello di riserva (Gatto Ferrante).
+  const kc=deck.filter(c=>D[c.id].kind==='P').sort((x,y)=>D[y.id].cost-D[x.id].cost)[0];
+  if(kc)deck=deck.filter(c=>c!==kc);
+  return{k,side,form:form||DECKS[k].form,deck,hand:[],prep:2,fiato:2,field:[],porta:[],keeper:kc?kc.id:'gatto',keeperUsed:false,libUsed:false,goals:0,prepDone:false,stole:false,alto:0,mods:[],flow:null,ment:'eq',charge:0}}
 function draw(sd,n=1){for(let i=0;i<n&&sd.deck.length;i++)sd.hand.push(sd.deck.pop())}
 function log(m){S.log.unshift(m);S.log.length=Math.min(S.log.length,60)}
 function bT(f){return has(f,'pupo')&&f.age>=3?4:D[f.id].tec}
@@ -775,8 +827,11 @@ function startMatch(c){
   for(const s of['p','a']){const sd=S.sides[s];draw(sd,5);for(let i=0;i<3;i++)if(sd.deck.length)sd.porta.push(sd.deck.pop())}
   if(S.ctx==='tut')tutSetup();
   const first=c.first||(Math.random()<.5?'p':'a');
-  S.ball.owner=S.ctx==='tut'?first:other(first);
-  log(`${NM.a} gioca col ${DECKS[S.sides.a.k]?'mazzo '+DECKS[S.sides.a.k].name+', ':''}modulo ${S.sides.a.form}. Sorteggio: muove per primo ${first==='p'?'tu':NM.a}, ${S.ball.owner===first?'con la palla a centrocampo':`ma il calcio d'inizio è ${S.ball.owner==='p'?'tuo':'di '+NM.a}`}.`);
+  // Calcio d'inizio: chi inizia ha la palla; l'altra squadra ha 1 Fiato in più per tutta la partita e batte il secondo tempo.
+  S.ball.owner=first;S.kick=S.ctx==='tut'?null:first;
+  if(S.kick)S.sides[other(first)].prep++;
+  const sec=other(first),who=x=>x==='p'?'tu':NM.a;
+  log(`${NM.a} gioca col ${DECKS[S.sides.a.k]?'mazzo '+DECKS[S.sides.a.k].name+', ':''}modulo ${S.sides.a.form}. Sorteggio: calcio d'inizio ${first==='p'?'tuo':'di '+NM.a}, con la palla a centrocampo.${S.kick?` In cambio ${who(sec)} ${sec==='p'?'parti':'parte'} con 1 Fiato in più per tutta la partita e ${sec==='p'?'batterai':'batterà'} il secondo tempo.`:''}`);
   show('game');fx('whistle');
   startTurn(first,true);
 }
@@ -803,12 +858,14 @@ async function endTurn(){
   startTurn(other(S.turn),false);
 }
 async function halftime(){
-  log(`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}.`);fx('whistle');render();
+  log(`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}.`);
+  if(S.kick){S.ball={owner:other(S.kick),zone:'CEN'};log(`Secondo tempo: calcio d'inizio ${S.ball.owner==='p'?'tuo':'di '+NM.a}, palla a centrocampo.`)}
+  fx('whistle');render();
   for(const s of['a','p']){
     const sd=S.sides[s];let ch;
     if(s==='a'||window.SIM)ch=sd.goals<oppSd(sd).goals?'carica':'calma';
     else ch=await new Promise(res=>{pendingAsk=true;const done=v=>{pendingAsk=false;res(v)};
-      openSheet(`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}`,`<p>Cosa dici alla squadra negli spogliatoi?</p>${S.ctx==='tut'?'<p><b>Il Mister:</b> all\'intervallo scegli un discorso. Se stai perdendo caricali, se vuoi più carte tranquillizzali.</p>':''}`,[
+      openSheet(`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}`,`${S.kick?`<p>Il secondo tempo lo batte ${S.kick==='a'?'la tua squadra: palla a te a centrocampo':esc(NM.a)+': palla a loro a centrocampo'}.</p>`:''}<p>Cosa dici alla squadra negli spogliatoi?</p>${S.ctx==='tut'?'<p><b>Il Mister:</b> all\'intervallo scegli un discorso. Se stai perdendo caricali, se vuoi più carte tranquillizzali.</p>':''}`,[
         {label:'Caricali: +1 Tecnica a tutti nel tuo prossimo turno',cls:'good',fn:()=>done('carica')},
         {label:'Tranquillizzali: peschi 2 carte',cls:'good',fn:()=>done('calma')},
         {label:'Cambia modulo',cls:'good',fn:()=>done('modulo')}])});
@@ -1121,24 +1178,66 @@ const DIVS=[
 ];
 const SCHOOLS=['Contropiede','Gegenpressing','Catenaccio','Tiki-taka','Fantasisti'];
 const FORM_OF={Contropiede:'4-3-3',Gegenpressing:'4-4-2',Catenaccio:'5-3-2','Tiki-taka':'3-5-2',Fantasisti:'3-5-2'};
-const STARTER=[['lampo',2],['saetta',2],['treno',2],['morsa',2],['sergente',1],['tenaglia',1],['muraglia',2],['catena',1],['geometra',2],['velluto',1],['panchina',1],['pupo',1],['uscita',2],['reni',1],['lancio',1],['gegen',1],['falloT',1],['protezione',1]];
-const PACKS={base:{name:'Bustina',price:150,epic:.1,text:'5 carte: 4 comuni e 1 rara (a volte epica).'},oro:{name:'Bustina Oro',price:400,epic:.35,text:'5 carte: 3 comuni, 1 rara e 1 rara o epica.'}};
+const STARTER=[['gatto',1],['lampo',2],['saetta',2],['treno',2],['morsa',2],['sergente',1],['tenaglia',1],['muraglia',2],['catena',1],['geometra',2],['velluto',1],['panchina',1],['pupo',1],['uscita',2],['reni',1],['lancio',1],['gegen',1],['falloT',1],['protezione',1]];
+const PACKS={
+ base:{name:'Bustina Classica',short:'Classica',price:150,art:'saetta',c:['#2c8a5e','#0e3a29'],text:'5 carte da tutta la collezione: 4 comuni e 1 rara, a volte epica.',say:'La classica: costa poco e ogni tanto esce la sorpresa.'},
+ Contropiede:{name:'Bustina Contropiede',school:'Contropiede',price:200,art:'fulmine',c:['#e07a32','#7a3510'],say:'Gente che corre: rubi palla e sei già in porta.'},
+ Gegenpressing:{name:'Bustina Gegenpressing',school:'Gegenpressing',wl:'Pressing',price:200,art:'morsa',c:['#8a5cc4','#3e2163'],say:'Mastini e polmoni: questi non ti lasciano respirare.'},
+ Catenaccio:{name:'Bustina Catenaccio',school:'Catenaccio',price:200,art:'roccia',c:['#4a7fb5','#1a3554'],say:'Prima non prenderle, mister. Qui ci sono i muri.'},
+ 'Tiki-taka':{name:'Bustina Tiki-taka',school:'Tiki-taka',price:200,art:'ricamo',c:['#2fa396','#0f4540'],say:'Passaggi corti e testa alta: roba da palati fini.'},
+ Fantasisti:{name:'Bustina Fantasisti',school:'Fantasisti',price:200,art:'genio',c:['#d9ad3c','#6b4f0f'],say:'Numeri 10 e geni lunatici. Spettacolo garantito, la difesa no.'},
+ tattica:{name:'Bustina Tattica',short:'Tattica',price:120,art:'falloT',c:['#b23a48','#4a1219'],text:'5 carte tra azioni e portieri: 4 comuni e 1 rara.',say:'Parate, falli tattici, trucchi del mestiere. E qualche portiere.'},
+ oro:{name:'Bustina Oro',short:'Oro',price:400,art:'cannone',c:['#f6d77a','#8a6512'],lt:1,text:'5 carte da tutta la collezione: 3 comuni, 1 rara e 1 rara o epica.',say:'La Oro: più rare, e una volta su tre esce un\'epica.'},
+ campioni:{name:'Bustina Campioni',short:'Campioni',price:900,art:'bandiera',c:['#3a3f4c','#0b0d12'],lock:1,text:'5 carte tutte rare, con un\'epica garantita.',say:'I campioni li tengo per chi gioca in Massima Serie.'}
+};
+Object.values(PACKS).forEach(p=>{if(p.school)p.text=`5 carte: 3 della scuola ${p.school}, a volte rare, più 2 comuni da tutta la collezione.`});
+const packOpen=k=>!PACKS[k].lock||(CAR&&(CAR.div>=1||(CAR.trophies||[]).some(t=>t.startsWith('Promozione'))));
+const canPull=(id,r)=>D[id].kind!=='A'||r!=='E';
+function packPool(k){const p=PACKS[k];return p.school?id=>SCH[id]===p.school:k==='tattica'?id=>D[id].kind!=='G':k==='campioni'?id=>rarOf(id)!=='C'&&canPull(id,rarOf(id)):()=>true}
+/* Pesca una carta: rarità fissa, oppure 'W' = a peso (comuni più facili delle rare). */
+function rollFrom(r,f){
+  const ids=Object.keys(D).filter(f);
+  if(r==='W'){const w={C:6,R:2,E:.15},tot=ids.reduce((a,id)=>a+w[rarOf(id)],0);let x=Math.random()*tot;for(const id of ids){x-=w[rarOf(id)];if(x<=0)return id}return ids[ids.length-1]}
+  const pool=ids.filter(id=>rarOf(id)===r&&canPull(id,r));
+  if(pool.length)return pool[Math.random()*pool.length|0];
+  const any=Object.keys(D).filter(id=>rarOf(id)===r&&canPull(id,r));return any[Math.random()*any.length|0];
+}
+function packSlots(k){
+  const R=Math.random,all=()=>true,own=packPool(k),re=e=>R()<e?'E':'R';
+  if(k==='oro')return[['C',all],['C',all],['C',all],['R',all],[re(.35),all]];
+  if(k==='campioni')return[['R',all],['R',all],['R',all],[re(.5),all],['E',all]];
+  if(k==='tattica')return[['C',own],['C',own],['C',own],['C',own],['R',own]];
+  if(PACKS[k].school)return[['W',own],['W',own],['W',own],['C',all],['C',all]];
+  return[['C',all],['C',all],['C',all],['C',all],[re(.1),all]];
+}
+function packPct(k){const ids=Object.keys(D).filter(packPool(k)).filter(id=>canPull(id,rarOf(id)));return ids.length?ids.filter(id=>(CAR.coll[id]||0)>0).length/ids.length:0}
+let shopSel='base',shopQty=1,shopSay='';
 const DUPV={C:20,R:60,E:150};
 const CKEY='tcgcalcio_carriera_v1';
 let CAR=null,carTab='hub',lastPack=null;
 const pick=(arr,w)=>{const tot=arr.reduce((a,x)=>a+w(x),0);let r=Math.random()*tot;for(const x of arr){r-=w(x);if(r<=0)return x}return arr[arr.length-1]};
 function carSave(){try{localStorage.setItem(CKEY,JSON.stringify(CAR))}catch(e){}}
-function carLoad(){if(CAR)return;try{const t=localStorage.getItem(CKEY);if(t)CAR=JSON.parse(t)}catch(e){}}
+function carLoad(){if(CAR)return;try{const t=localStorage.getItem(CKEY);if(t){CAR=JSON.parse(t);carFixKeeper()}}catch(e){}}
+function carFixKeeper(){
+  const isK=id=>D[id]&&D[id].kind==='P';
+  if(!Object.keys(CAR.coll).some(id=>isK(id)&&CAR.coll[id]>0))CAR.coll.gatto=1;
+  const inDeck=Object.keys(CAR.deck).filter(id=>isK(id)&&CAR.deck[id]>0).sort((x,y)=>D[y].cost-D[x].cost);
+  if(inDeck.length===1&&CAR.deck[inDeck[0]]===1)return;
+  const best=inDeck[0]||Object.keys(CAR.coll).filter(id=>isK(id)&&CAR.coll[id]>0).sort((x,y)=>D[y].cost-D[x].cost)[0];
+  Object.keys(CAR.deck).forEach(id=>{if(isK(id))CAR.deck[id]=0});CAR.deck[best]=1;carSave();
+}
 const isPl=id=>D[id].kind==='G';
 function salaryOf(list){return list.reduce((a,[id,n])=>a+(D[id].kind!=='A'?D[id].cost*n:0),0)}
 function deckList(){return Object.entries(CAR.deck).filter(([,n])=>n>0)}
 function deckCheck(){
-  const l=deckList(),n=l.reduce((a,[,k])=>a+k,0),sal=salaryOf(l),cap=DIVS[CAR.div].cap,pl=l.filter(([id])=>isPl(id)).reduce((a,[,k])=>a+k,0),errs=[];
+  const l=deckList(),kp=l.filter(([id])=>D[id].kind==='P').reduce((a,[,k])=>a+k,0),n=l.reduce((a,[,k])=>a+k,0)-kp,sal=salaryOf(l),cap=DIVS[CAR.div].cap,pl=l.filter(([id])=>isPl(id)).reduce((a,[,k])=>a+k,0),errs=[];
+  if(kp<1)errs.push('serve un portiere');
+  if(kp>1)errs.push('in porta va un solo portiere');
   if(n<20)errs.push(`servono almeno 20 carte (ne hai ${n})`);
   if(n>25)errs.push(`al massimo 25 carte (ne hai ${n})`);
   if(sal>cap)errs.push(`il monte ingaggi (${sal}) supera il tetto di ${cap}`);
   if(pl<10)errs.push(`servono almeno 10 giocatori (ne hai ${pl})`);
-  return{n,sal,cap,pl,errs};
+  return{n,sal,cap,pl,kp,errs};
 }
 function genDeck(schools,tier){
   const w=id=>tier?({C:2,R:4,E:2.2}[rarOf(id)]):({C:6,R:1.6,E:.25}[rarOf(id)]);
@@ -1146,7 +1245,7 @@ function genDeck(schools,tier){
   const list={},put=id=>{list[id]=(list[id]||0)+1};let pl=0;
   for(const z of['ATT','ATT','ATT','DIF','DIF','DIF','CEN','CEN','CEN']){const c=pool.filter(id=>D[id].zones.includes(z)&&(list[id]||0)<2);if(c.length){put(pick(c,w));pl++}}
   while(pl<16){const c=pool.filter(id=>(list[id]||0)<2);if(!c.length)break;put(pick(c,w));pl++}
-  if(tier||Math.random()<.5)put(Math.random()<.5?'sara':'zanzara');
+  put(tier||Math.random()<.5?(Math.random()<.5?'sara':'zanzara'):'gatto');
   put('uscita');put('reni');put(Math.random()<.5?'uscita':'reni');
   const hasExt=Object.keys(list).some(id=>isPl(id)&&has({id},'esterno'));
   const acts=['protezione','finta','lettura','lancio','gegen','falloT','unodue','raddoppio','scivA','velo','giroA','filtrante','tunnel','fuori','inser','tirovolo','pallonetto','cambio','sovrapA','palto','fraseggio',...(hasExt?['cross']:[])];
@@ -1198,12 +1297,14 @@ function carAfterMatch(g,ga){
   carSave();carTab='hub';show('career');carRender();
   if(!window.SIM)openSheet(title,msg+`<h3 class="sec2">Gli altri risultati</h3><div class="resl light">${res.slice(1).map(resRow).join('')}</div>`,[{label:'Continua',cls:'good',fn:()=>{}}]);
 }
-function rollCard(rar){const pool=Object.keys(D).filter(id=>rarOf(id)===rar&&(D[id].kind!=='A'||rar!=='E'));return pool[Math.random()*pool.length|0]}
-function carBuy(type){
-  const pk=PACKS[type];if(!CAR||CAR.coins<pk.price)return null;
-  CAR.coins-=pk.price;
-  const slots=type==='oro'?['C','C','C','R',Math.random()<pk.epic?'E':'R']:['C','C','C','C',Math.random()<pk.epic?'E':'R'];
-  lastPack=slots.map(r=>{const id=rollCard(r);const had=CAR.coll[id]||0;let sold=0;if(had>=3){sold=DUPV[r];CAR.coins+=sold}else CAR.coll[id]=had+1;return{id,isNew:!had,sold}});
+function carBuy(type,qty){
+  const pk=PACKS[type];qty=Math.max(1,Math.min(10,qty|0||1));
+  if(!CAR||!pk||!packOpen(type)||CAR.coins<pk.price*qty)return null;
+  CAR.coins-=pk.price*qty;lastPack=[];
+  for(let q=0;q<qty;q++)for(const [r,f] of packSlots(type)){const id=rollFrom(r,f),had=CAR.coll[id]||0;let sold=0;if(had>=3){sold=DUPV[rarOf(id)];CAR.coins+=sold}else CAR.coll[id]=had+1;lastPack.push({id,isNew:!had,sold})}
+  lastPack.qty=qty;
+  const nw=lastPack.filter(x=>x.isNew).length,ep=lastPack.some(x=>rarOf(x.id)==='E');
+  shopSay=ep?'Mamma mia, un\'epica! Te l\'avevo detto che era quella giusta.':nw?`${nw===1?'Una figurina nuova':nw+' figurine nuove'} per l\'album! Attaccale prima che scappino.`:'Tutti doppioni? Capita, mister. La prossima va meglio.';
   CAR.fresh=[...new Set([...(CAR.fresh||[]),...lastPack.filter(x=>x.isNew).map(x=>x.id)])];
   carSave();carTab='pack';if(!window.SIM){carRender();window.scrollTo(0,0)}return lastPack;
 }
@@ -1223,7 +1324,7 @@ function crest(name,me,sz=34){
 }
 function carRender(){
   const el=$('career');if(!CAR){el.innerHTML='';return}
-  const dv=DIVS[CAR.div],chk=deckCheck(),tabs=[['hub','Stagione','cal'],['deck','Rosa','cards'],['album','Album','book'],['shop','Negozio','bag']];
+  const dv=DIVS[CAR.div],chk=deckCheck(),tabs=[['hub','Stagione','cal'],['deck','Rosa','cards'],['album','Album','book'],['shop','Edicola','bag']];
   const cur=carTab==='pack'?'shop':carTab;
   let h=`<div class="ctop"><button class="ib" data-car="home" aria-label="Menu principale">${IC.back}</button><div class="cteam">${crest(CAR.team,true,30)}<span><b>${esc(CAR.team)}</b><small>${dv.name} · stagione ${CAR.season} · ${CAR.form}</small></span></div><span class="cbadge" aria-label="Crediti">${IC.coin}${CAR.coins}</span></div>`;
   if(cur==='hub'){
@@ -1243,16 +1344,16 @@ function carRender(){
     h+=`<button class="linkb" data-car="reset">Ricomincia la carriera da capo</button>`;
   }else if(cur==='deck'){
     const pc=x=>Math.max(0,Math.min(1,x));
-    h+=`<div class="dmeter"><div class="mt glass${chk.n<20||chk.n>25?' bad':''}" style="--p:${pc(chk.n/25)}"><small>Carte</small><b>${chk.n}</b><span>da 20 a 25</span><i></i></div><div class="mt glass${chk.pl<10?' bad':''}" style="--p:${pc(chk.pl/16)}"><small>Giocatori</small><b>${chk.pl}</b><span>almeno 10</span><i></i></div><div class="mt glass${chk.sal>chk.cap?' bad':chk.sal>chk.cap-4?' warnm':''}" style="--p:${pc(chk.sal/chk.cap)}"><small>Ingaggi</small><b>${chk.sal}</b><span>tetto ${chk.cap}</span><i></i></div></div>
+    h+=`<div class="dmeter"><div class="mt glass${chk.n<20||chk.n>25?' bad':''}" style="--p:${pc(chk.n/25)}"><small>Carte</small><b>${chk.n}</b><span>da 20 a 25 + portiere</span><i></i></div><div class="mt glass${chk.pl<10?' bad':''}" style="--p:${pc(chk.pl/16)}"><small>Giocatori</small><b>${chk.pl}</b><span>almeno 10</span><i></i></div><div class="mt glass${chk.sal>chk.cap?' bad':chk.sal>chk.cap-4?' warnm':''}" style="--p:${pc(chk.sal/chk.cap)}"><small>Ingaggi</small><b>${chk.sal}</b><span>tetto ${chk.cap}</span><i></i></div></div>
     <p class="vline ${chk.errs.length?'ko':'ok'}">${chk.errs.length?`Mazzo non valido: ${esc(chk.errs.join(', '))}.`:'✓ Mazzo valido: puoi giocare.'}</p>
-    <h3 class="sec">Modulo</h3><div class="forms">${Object.keys(FORMS).map(f=>`<button data-car="form:${f}" aria-pressed="${CAR.form===f}"><b>${f}</b><small>${esc(FORMS[f].name.split(' ').slice(1).join(' '))}</small></button>`).join('')}</div><p class="note">${esc(FORMS[CAR.form].text)} Il monte ingaggi è la somma dei costi di giocatori e portieri: non puoi mettere tutti i campioni insieme. Massimo 2 copie per carta.</p>`;
+    <h3 class="sec">Modulo</h3><div class="forms">${Object.keys(FORMS).map(f=>`<button data-car="form:${f}" aria-pressed="${CAR.form===f}"><b>${f}</b><small>${esc(FORMS[f].name.split(' ').slice(1).join(' '))}</small></button>`).join('')}</div><p class="note">${esc(FORMS[CAR.form].text)} In porta va sempre un solo portiere, che parte già schierato e non conta nelle 20-25 carte. Il monte ingaggi è la somma dei costi di giocatori e portiere: non puoi mettere tutti i campioni insieme. Massimo 2 copie per carta.</p>`;
     const ids=Object.keys(CAR.coll).filter(id=>CAR.coll[id]>0).sort((a,b)=>({G:0,P:1,A:2}[D[a].kind]-{G:0,P:1,A:2}[D[b].kind])||(Z.indexOf((D[a].zones||['ATT'])[0])-Z.indexOf((D[b].zones||['ATT'])[0]))||D[b].cost-D[a].cost);
     const grpOf=d=>d.kind==='G'?{DIF:'Difensori',CEN:'Centrocampisti',ATT:'Attaccanti'}[d.zones[0]]:d.kind==='P'?'Portieri':'Azioni';
     const inG={};ids.forEach(id=>{const g=grpOf(D[id]);inG[g]=(inG[g]||0)+(CAR.deck[id]||0)});
     let grp='';
     for(const id of ids){const d=D[id],g=grpOf(d),r=rarOf(id);
       if(g!==grp){grp=g;h+=`<h3 class="sec">${g}<small>${inG[g]} nel mazzo</small></h3>`}
-      const inD=CAR.deck[id]||0,own=CAR.coll[id],max=Math.min(2,own);
+      const inD=CAR.deck[id]||0,own=CAR.coll[id],max=Math.min(d.kind==='P'?1:2,own);
       h+=`<div class="drow${inD?' in':''}" style="--fr:${frOf(id)}"><button class="dn" data-car="card:${id}"><span class="dth">${art(id)}<i>${d.cost}</i></span><span class="dtx"><b>${esc(d.name)}</b><small>${d.kind==='G'?`<span>Tec <em>${d.tec}</em></span><span>Mar <em>${d.mar}</em></span>`:''}<span><i class="rd ${r}"></i>${RARN[r]}</span>${SCH[id]?`<span>${SCH[id]}</span>`:''}</small></span></button>
         <div class="step"><button class="pm" data-car="rem:${id}" aria-label="Togli ${esc(d.name)}" ${inD?'':'disabled'}>−</button><span class="cnt">${inD}<small>di ${own}</small></span><button class="pm plus" data-car="add:${id}" aria-label="Aggiungi ${esc(d.name)}" ${inD<max?'':'disabled'}>+</button></div></div>`;
     }
@@ -1261,12 +1362,13 @@ function carRender(){
   }else{
     const anim=carTab==='pack'&&lastPack&&!lastPack.done;
     if(carTab==='pack'&&lastPack){
-      h+=`<div class="reveal glass"><h3 class="sec">Hai trovato</h3><div class="rv">${lastPack.map((x,i)=>{const r=rarOf(x.id);return`<div class="rvc r${r}${anim?' anim':''}" style="--d:${(i*.3).toFixed(2)}s" data-car="card:${x.id}"><div class="rvi"><div class="rvb"></div><div class="rvf">${handCard(x.id,null)}</div></div><span class="rvt ${x.sold?'sd':x.isNew?'nw':''}">${x.sold?`Doppione +${x.sold}`:x.isNew?'Nuova!':RARN[r]}</span></div>`}).join('')}</div><p class="note" style="text-align:center">Le figurine nuove sono già attaccate nell'album e pronte per il mazzo in "Rosa".</p></div>`;
+      const many=lastPack.length>5;
+      h+=`<div class="reveal glass"><h3 class="sec">Hai trovato${many?` <small>${lastPack.qty} bustine · ${lastPack.filter(x=>x.isNew).length} nuove</small>`:''}</h3><div class="rv${many?' many':''}">${lastPack.map((x,i)=>{const r=rarOf(x.id);return`<div class="rvc r${r}${anim?' anim':''}" style="--d:${(i*(many?.1:.3)).toFixed(2)}s" data-car="card:${x.id}"><div class="rvi"><div class="rvb"></div><div class="rvf">${handCard(x.id,null)}</div></div><span class="rvt ${x.sold?'sd':x.isNew?'nw':''}">${x.sold?`Doppione +${x.sold}`:x.isNew?'Nuova!':RARN[r]}</span></div>`}).join('')}</div><p class="note" style="text-align:center">Le figurine nuove sono già attaccate nell'album e pronte per il mazzo in "Rosa".</p></div>`;
     }
-    h+=`<h3 class="sec">Bustine</h3><div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pk glass ${k}"><div class="pkart"><span class="pkl">IL MISTER</span><span class="pkb">${IC.ball}</span><b>${p.name}</b><span class="pkl">5 CARTE</span></div><div class="pkinfo"><b>${p.name}</b><small>${p.text}</small><button class="buyb" data-car="buy:${k}" ${CAR.coins<p.price?'disabled':''}>${IC.coin}${p.price}</button>${CAR.coins<p.price?`<small class="miss">Ti mancano ${p.price-CAR.coins} crediti</small>`:''}</div></div>`).join('')}</div>
+    h+=shopHTML()+`
     <h3 class="sec">Come si guadagnano i crediti</h3><div class="earn"><span><b>150</b>vittoria</span><span><b>70</b>pareggio</span><span><b>40</b>sconfitta</span><span><b>+10</b>ogni gol</span><span><b>500</b>promozione</span><span><b>1000</b>scudetto</span></div>
     <p class="note">Oltre la terza copia, i doppioni si vendono da soli: comune 20, rara 60, epica 150 crediti.</p>`;
-    if(anim){lastPack.done=true;if(!window.SIM)lastPack.forEach((x,i)=>setTimeout(()=>{const r=rarOf(x.id);fx(r==='E'?'goal':r==='R'?'steal':'card','p')},300*i+350))}
+    if(anim){lastPack.done=true;if(!window.SIM){const st=lastPack.length>5?100:300;lastPack.forEach((x,i)=>{const r=rarOf(x.id);if(lastPack.length<=5||r!=='C'||i%5===0)setTimeout(()=>fx(r==='E'?'goal':r==='R'?'steal':'card','p'),st*i+350)})}}
   }
   const bad=chk.errs.length,afford=CAR.coins>=PACKS.base.price;
   h+=`<nav class="ctabs" role="tablist">${tabs.map(([k,n,ic])=>`<button role="tab" aria-selected="${cur===k}" data-car="tab:${k}">${IC[ic]}${n}${k==='deck'&&bad?'<span class="bd">!</span>':''}${k==='shop'&&afford&&cur!=='shop'?'<span class="bd g"></span>':''}${k==='album'&&cur!=='album'&&(albClaimable()||(CAR.fresh||[]).length)?`<span class="bd">${albClaimable()?'★':(CAR.fresh||[]).length}</span>`:''}</button>`).join('')}</nav>`;
@@ -1326,15 +1428,41 @@ function albSwipe(){
   el.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;
     if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){const n=albPage+(dx<0?1:-1);if(n>=0&&n<albPages().length){albPage=n;carRender();fx('card');const t=document.querySelector('.apgs [aria-selected=true]');t&&t.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}}},{passive:true});
 }
+
+/* ---------- edicola ---------- */
+function packArt(k,cls){const p=PACKS[k];return`<span class="bp ${cls||''}${p.lt?' lt':''}" style="--c1:${p.c[0]};--c2:${p.c[1]}"><span class="bpt">IL MISTER</span><span class="bpa">${art(p.art)}</span><span class="bpn">${esc(cls==='big'?(p.short||p.school):(p.wl||p.short||p.school))}</span>${cls==='big'?'<span class="bps"></span>':''}</span>`}
+function shopGreet(){
+  if(CAR.coins<120)return'Eh, mister, il portafoglio piange. Vinci qualche partita e torna a trovarmi!';
+  const nl=Object.keys(D).filter(id=>!(CAR.coll[id]>0)).length;
+  const L=['Buongiorno mister! Bustine fresche, appena arrivate col furgone.',`Ti mancano ancora ${nl} figurine, eh? Io qualcosa ce l'ho.`,'Le epiche escono quando meno te le aspetti. Parola di Peppino.','Cerchi una scuola in particolare? Ogni bustina ha la sua.'];
+  return L[Math.random()*L.length|0];
+}
+function shopHTML(){
+  if(!PACKS[shopSel])shopSel='base';
+  const keys=Object.keys(PACKS),p=PACKS[shopSel],open=packOpen(shopSel),pc=packPct(shopSel);
+  shopQty=Math.max(1,Math.min(10,shopQty));
+  const tot=p.price*shopQty,can=open&&CAR.coins>=tot;
+  const hook=k=>{const q=PACKS[k],o=packOpen(k);return`<button class="hook${k===shopSel?' sel':''}${o?'':' lock'}" data-car="sp:${k}" role="option" aria-selected="${k===shopSel}" aria-label="${esc(q.name)}, ${q.price} crediti${o?'':', bloccata'}"><span class="clip"></span>${packArt(k)}<span class="hp">${o?`${q.price}<small>${Math.round(packPct(k)*100)}%</small>`:IC.lock}</span></button>`};
+  return`<div class="edic"><div class="tenda" aria-hidden="true"></div><div class="insegna">EDICOLA <b>DEL MISTER</b></div>
+  <div class="edk"><span class="edav">${EDICOLANTE}</span><div class="bubble" role="status"><b>Peppino, l'edicolante</b>${esc(shopSay||(shopSay=shopGreet()))}</div></div>
+  <div class="wall" role="listbox" aria-label="Bustine">${keys.map(hook).join('')}${Array.from({length:(5-keys.length%5)%5},()=>'<span class="hook empty" aria-hidden="true"></span>').join('')}</div></div>
+  <div class="banco glass"><div class="bsel">${packArt(shopSel,'big')}<div class="binfo"><b>${esc(p.name)}</b><small>${esc(p.text)}</small><div class="bstat"><span>${IC.cards}5 carte</span><span>${IC.coin}${p.price} l'una</span></div><div class="cbar" style="--p:${pc.toFixed(3)}"><i></i><span>Hai il ${Math.round(pc*100)}% di queste carte</span></div></div></div>
+  ${open?`<div class="bbuy"><div class="qty"><button data-car="sq:-1" aria-label="Una bustina in meno" ${shopQty<=1?'disabled':''}>−</button><span><b>${shopQty}</b><small>bustin${shopQty>1?'e':'a'}</small></span><button data-car="sq:1" aria-label="Una bustina in più" ${shopQty>=10?'disabled':''}>+</button></div><div class="cassa" aria-label="Totale ${tot} crediti"><small>Totale</small><b>${tot}</b></div><button class="buyb" data-car="buy:${shopSel}" ${can?'':'disabled'}>Compra</button></div>${can?'':`<small class="miss">Ti mancano ${tot-CAR.coins} crediti</small>`}`:`<div class="locked">${IC.lock}Si sblocca con la promozione in Massima Serie.</div>`}</div>`;
+}
+const packOf=id=>SCH[id]&&PACKS[SCH[id]]?SCH[id]:D[id].kind!=='G'?'tattica':'base';
 function carClick(b){
   const [a,v]=b.dataset.car.split(':');
-  if(a==='tab'){carTab=v;carRender();window.scrollTo(0,0);return}
+  if(a==='tab'){if(v==='shop'&&carTab!=='shop'&&carTab!=='pack')shopSay='';carTab=v;carRender();window.scrollTo(0,0);return}
+  if(a==='sp'){shopSel=v;shopQty=1;shopSay=packOpen(v)?PACKS[v].say:'Quella la tengo da parte: si sblocca con la promozione in Massima Serie.';fx('card');carRender();return}
+  if(a==='sq'){shopQty=Math.max(1,Math.min(10,shopQty+(+v)));carRender();return}
   if(a==='apg'){albPage=+v;carRender();return}
   if(a==='aclaim'){albClaim(v);return}
-  if(a==='amiss'){const d=D[v],r=rarOf(v);openSheet(`Ti manca: ${d.name}`,`<div style="filter:grayscale(.85) brightness(.85)">${fullCard(v)}</div><p class="now">Figurina ${albPages().find(p=>p.ids.includes(v)).num[v]} · ${RARN[r]}. La trovi nelle bustine${r!=='C'?': la Bustina Oro dà più rare ed epiche':''}.</p>`,[{label:'Vai al Negozio',cls:'good',fn:()=>{carTab='shop';carRender();window.scrollTo(0,0)}},{label:'Chiudi',cls:'ghost',fn:()=>{}}]);return}
+  if(a==='amiss'){const d=D[v],r=rarOf(v);openSheet(`Ti manca: ${d.name}`,`<div style="filter:grayscale(.85) brightness(.85)">${fullCard(v)}</div><p class="now">Figurina ${albPages().find(p=>p.ids.includes(v)).num[v]} · ${RARN[r]}. La trovi soprattutto nella ${PACKS[packOf(v)].name}.</p>`,[{label:'Vai in edicola',cls:'good',fn:()=>{const k=packOf(v);shopSel=k;shopQty=1;shopSay=`${d.name}? Prova con la ${PACKS[k].name}, mister.`;carTab='shop';carRender();window.scrollTo(0,0)}},{label:'Chiudi',cls:'ghost',fn:()=>{}}]);return}
   if(a==='play'){if(!carPlay())carRender();return}
-  if(a==='buy'){carBuy(v);return}
-  if(a==='add'){if((CAR.deck[v]||0)<Math.min(2,CAR.coll[v]||0)){CAR.deck[v]=(CAR.deck[v]||0)+1;carSave();carRender()}return}
+  if(a==='buy'){carBuy(v,shopQty);return}
+  if(a==='add'){
+    if(D[v].kind==='P'){if((CAR.coll[v]||0)>0){Object.keys(CAR.deck).forEach(id=>{if(D[id]&&D[id].kind==='P')CAR.deck[id]=0});CAR.deck[v]=1;carSave();carRender()}return}
+    if((CAR.deck[v]||0)<Math.min(2,CAR.coll[v]||0)){CAR.deck[v]=(CAR.deck[v]||0)+1;carSave();carRender()}return}
   if(a==='rem'){if(CAR.deck[v]>0){CAR.deck[v]--;carSave();carRender()}return}
   if(a==='form'){CAR.form=v;carSave();carRender();return}
   if(a==='card'){openSheet(D[v].name,fullCard(v)+`<p class="now">${RARN[rarOf(v)]} · nella tua collezione: ${CAR.coll[v]||0}</p>`,[{label:'Chiudi',cls:'ghost',fn:()=>{}}]);return}
@@ -1345,11 +1473,12 @@ function carClick(b){
 function carStart(){
   carLoad();pickDiff='normale';
   if(CAR){carTab='hub';show('career');carRender();return}
-  openSheet('Nuova carriera','<p>Prendi una squadra della Serie Cadetta e portala in Massima Serie. Parti con una rosa base e 300 crediti per le prime bustine.</p><label for="tname" class="lbl">Nome della tua squadra</label><input id="tname" maxlength="28" placeholder="Es. Sporting Sannio" autocomplete="off"><div class="dsl"><span>Difficoltà della CPU</span>'+diffSeg('normale','n')+'<small class="dsegd">'+DIFD.normale+' In Massima Serie la CPU sale di un gradino.</small></div>',[{label:'Inizia la carriera',cls:'good',fn:()=>{const v=$('tname')?.value;carNew(v);carTab='hub';show('career');carRender();openSheet('Benvenuto, mister','<p>Consiglio: vai nel Negozio, compra due bustine e rinforza il mazzo nella scheda "Rosa" prima della prima giornata, e guarda nell\'Album cosa ti manca. Occhio al tetto ingaggi!</p>',[{label:'Andiamo',cls:'good',fn:()=>{}}])}},{label:'Annulla',cls:'ghost',fn:()=>{}}]);
+  openSheet('Nuova carriera','<p>Prendi una squadra della Serie Cadetta e portala in Massima Serie. Parti con una rosa base e 300 crediti per le prime bustine.</p><label for="tname" class="lbl">Nome della tua squadra</label><input id="tname" maxlength="28" placeholder="Es. Sporting Sannio" autocomplete="off"><div class="dsl"><span>Difficoltà della CPU</span>'+diffSeg('normale','n')+'<small class="dsegd">'+DIFD.normale+' In Massima Serie la CPU sale di un gradino.</small></div>',[{label:'Inizia la carriera',cls:'good',fn:()=>{const v=$('tname')?.value;carNew(v);carTab='hub';show('career');carRender();openSheet('Benvenuto, mister','<p>Consiglio: passa in Edicola, compra due bustine e rinforza il mazzo nella scheda "Rosa" prima della prima giornata, e guarda nell\'Album cosa ti manca. Occhio al tetto ingaggi!</p>',[{label:'Andiamo',cls:'good',fn:()=>{}}])}},{label:'Annulla',cls:'ghost',fn:()=>{}}]);
   setTimeout(()=>$('tname')?.focus(),60);
 }
 
 /* ---------- partita guidata ---------- */
+const EDICOLANTE=`<svg viewBox="0 0 120 120" role="img" aria-label="Peppino, l'edicolante"><circle cx="60" cy="60" r="60" fill="#2c5d47"/><path d="M14 120c3-26 20-38 46-38s43 12 46 38z" fill="#8a6142"/><path d="M60 84v36" stroke="#5a3f26" stroke-width="2"/><circle cx="60" cy="100" r="2" fill="#5a3f26"/><circle cx="60" cy="111" r="2" fill="#5a3f26"/><path d="M46 84l14 13 14-13" fill="#f3f6f2"/><rect x="51" y="69" width="18" height="16" rx="5" fill="#e0a37c"/><ellipse cx="60" cy="55" rx="22" ry="24" fill="#f0b98d"/><ellipse cx="38" cy="57" rx="4" ry="6" fill="#e0a37c"/><ellipse cx="82" cy="57" rx="4" ry="6" fill="#e0a37c"/><path d="M36 45c1-14 12-22 25-22s25 8 26 20c-9-3-18-4-26-4s-17 2-25 6z" fill="#6b6f78"/><path d="M34 47c10-7 25-9 40-7 8 1 14 4 17 9-12-3-31-3-57-2z" fill="#4f535b"/><circle cx="51" cy="56" r="6" fill="#fff" fill-opacity=".25" stroke="#2f2f33" stroke-width="2"/><circle cx="69" cy="56" r="6" fill="#fff" fill-opacity=".25" stroke="#2f2f33" stroke-width="2"/><path d="M57 56h6" stroke="#2f2f33" stroke-width="2"/><circle cx="51" cy="57" r="2.2" fill="#17201b"/><circle cx="69" cy="57" r="2.2" fill="#17201b"/><path d="M43 69c5-6 12-6 17-1 5-5 12-5 17 1-4 5-11 6-17 2-6 4-13 3-17-2z" fill="#e2e2e2" stroke="#b8b8b8" stroke-width="1"/><path d="M54 77q6 3 12 0" fill="none" stroke="#9a5a3c" stroke-width="2" stroke-linecap="round"/><path d="M88 74l14-6v18l-14-6z" fill="#f3ecdf" stroke="#c9bba3" stroke-width="1.5"/></svg>`;
 const MISTER=`<svg viewBox="0 0 120 120" role="img" aria-label="Il Mister"><circle cx="60" cy="60" r="60" fill="#1e3a64"/><path d="M16 120c2-27 19-39 44-39s42 12 44 39z" fill="#14233f"/><path d="M44 83l16 13 16-13" fill="none" stroke="#f3f6f2" stroke-width="4" stroke-linejoin="round"/><path d="M60 96v24" stroke="#e0b13a" stroke-width="3"/><rect x="51" y="68" width="18" height="16" rx="5" fill="#e3a27a"/><ellipse cx="60" cy="53" rx="22" ry="25" fill="#f0b98d"/><ellipse cx="38" cy="56" rx="4" ry="6" fill="#e3a27a"/><ellipse cx="82" cy="56" rx="4" ry="6" fill="#e3a27a"/><path d="M36 43c0-16 11-25 24-25s24 9 24 25z" fill="#ff9a4a"/><path d="M33 43h54c4 0 5 4 1 6H32c-4-2-3-6 1-6z" fill="#c2611b"/><circle cx="51" cy="55" r="2.8" fill="#17201b"/><circle cx="69" cy="55" r="2.8" fill="#17201b"/><path d="M45 49l10-1.5M75 49l-10-1.5" stroke="#3b2a1e" stroke-width="3" stroke-linecap="round"/><path d="M47 66c4-4 9-4 13-1 4-3 9-3 13 1-4 4-9 4-13 1-4 3-9 3-13-1z" fill="#5a4636"/><path d="M53 73q7 4 14 0" fill="none" stroke="#9a5a3c" stroke-width="2" stroke-linecap="round"/><path d="M40 86q5 13 12 20" fill="none" stroke="#f3f6f2" stroke-width="2"/><circle cx="53" cy="108" r="5.5" fill="#c9d2da" stroke="#5b6472" stroke-width="1.5"/></svg>`;
 const BALL=lbl=>`<svg class="ball" viewBox="0 0 32 32" role="img" aria-label="${lbl}"><circle cx="16" cy="16" r="14.5" fill="#fff" stroke="#17201b" stroke-width="2"/><path d="M16 9.5l5 3.6-1.9 5.9h-6.2L11 13.1z" fill="#17201b"/><path d="M16 9.5V3M21 13.1l6-2M19.1 19l3.6 5M12.9 19l-3.6 5M11 13.1l-6-2" stroke="#17201b" stroke-width="1.6"/></svg>`;
 const TKEY='tcgcalcio_tut_done';
@@ -1554,6 +1683,7 @@ const IC={
  chev:svgI('<path d="m9 6 6 6-6 6"/>'),
  book:svgI('<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6"/>'),
  whistle:svgI('<path d="M3 11a5 5 0 1 0 10 0V9h8V6H8a5 5 0 0 0-5 5z"/><circle cx="8" cy="11" r="1.6"/>'),
+ lock:svgI('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
  back:svgI('<path d="m15 6-6 6 6 6"/>'),
  cal:svgI('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'),
  bag:svgI('<path d="M5 8h14l-1.2 12.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/>'),
@@ -1575,7 +1705,7 @@ function genArt(id){
 }
 const ART={};
 function art(id){return IMG.has(id)?`<img src="img/${id}.webp" alt="" decoding="async">`:(ART[id]||(ART[id]=genArt(id)))}
-const SHORT={sara:'Saracinesca',zanzara:'Zanzara',torre:'Torre',ruspa:'Ruspa',cobra:'Cobra',treno:'Treno',lampo:'Lampo',freccia:'Freccia',polmone:'Polmone',sergente:'Sergente',tritatutto:'Tritatutto',muraglia:'Muraglia',avvocato:'Avvocato',metronomo:'Metronomo',geometra:'Geometra',tacco:'Tacco',principe:'Principe',genio:'Genio',gaetano:'Zio Gaetano',pupo:'Pupo',libero:'Don Libero',zigzag:'Zig-Zag',oriundo:'Esposito',nebbia:'Nebbia',panchina:'Panchina'};
+const SHORT={gatto:'Gatto',sara:'Saracinesca',zanzara:'Zanzara',torre:'Torre',ruspa:'Ruspa',cobra:'Cobra',treno:'Treno',lampo:'Lampo',freccia:'Freccia',polmone:'Polmone',sergente:'Sergente',tritatutto:'Tritatutto',muraglia:'Muraglia',avvocato:'Avvocato',metronomo:'Metronomo',geometra:'Geometra',tacco:'Tacco',principe:'Principe',genio:'Genio',gaetano:'Zio Gaetano',pupo:'Pupo',libero:'Don Libero',zigzag:'Zig-Zag',oriundo:'Esposito',nebbia:'Nebbia',panchina:'Panchina'};
 const shortN=id=>SHORT[id]||D[id].name.split(' ').pop();
 const abbr=n=>{const w=String(n).split(/\s+/).filter(x=>x.length>2);return(w.length>=2?w[0][0]+w[1].slice(0,2):String(n).replace(/\s+/g,'').slice(0,3)).toUpperCase()};
 function handCard(id,u,cls=''){
@@ -1641,7 +1771,9 @@ function rulesSheet(){openSheet('Come si gioca',`<ul class="rules">
   <li><b>Obiettivo</b>: chi segna di più in 8 turni a testa, oppure chi arriva prima a 3 gol. All'intervallo (dopo il turno 4) scegli un discorso: carica, calma o cambio modulo.</li>
   <li><b>Tocca una carta</b> in mano o <b>un giocatore</b> in campo: in basso compare la barra con le mosse possibili, e "Scheda" mostra la carta intera. Ogni scontro (intercetto, pressing, tiro) appare a centro schermo coi numeri: toccalo per andare avanti. Quelli che possono agire adesso <b>brillano di verde</b>; i cerchi tratteggiati sono i posti liberi del tuo modulo: tocca un <b>+</b> per schierare lì un giocatore; le carte grigie costano più Fiato di quello che hai.</li>
   <li><b>Modulo</b>: scelto a inizio partita, decide quanti giocatori stanno in ogni reparto e dà un bonus. <b>Mentalità</b>: Offensiva (+1 Tecnica, −1 Marcatura) o Difensiva (il contrario), si cambia nel tuo turno dal pulsante in basso a sinistra.</li>
-  <li><b>Fiato</b> (i pallini verdi): parti con 2. A ogni turno puoi mettere 1 carta in Preparazione: +1 Fiato da subito e per sempre.</li>
+  <li><b>Calcio d'inizio</b>: un sorteggio decide chi inizia, e quella squadra parte con la palla a centrocampo. L'altra squadra, per compensare, ha <b>1 Fiato in più per tutta la partita</b> e <b>batte il secondo tempo</b> (dopo l'intervallo la palla riparte a centrocampo e tocca a lei).</li>
+  <li><b>Portiere</b>: ogni squadra ne ha sempre uno in porta dall'inizio, senza spendere Fiato. Nel mazzo ce n'è uno solo: i portieri forti hanno un'abilità in più.</li>
+  <li><b>Fiato</b> (i pallini verdi): parti con 2 (3 se non hai battuto il calcio d'inizio). A ogni turno puoi mettere 1 carta in Preparazione: +1 Fiato da subito e per sempre.</li>
   <li>I giocatori appena schierati (bordo tratteggiato) agiscono dal turno dopo, salvo Scatto o Filtrante.</li>
   <li><b>Avanza</b> porta la palla avanti di una zona, <b>Tira</b> dall'Attacco, <b>Pressa</b> quando la palla è dell'avversario. Chi agisce resta girato e diventa facile da pressare.</li>
   <li><b>Pressing</b>: se la tua Marcatura supera la Tecnica dell'avversario rubi palla e resti pronto. Contro uno non girato ti servono 2 punti in più. Se non basta, il <b>contrasto</b> lo costringe a girarsi e gli toglie 1 Tecnica: pressando in due o tre, prima o poi la palla la prendi.</li>
