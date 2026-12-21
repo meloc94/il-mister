@@ -390,6 +390,10 @@ span.slot{pointer-events:none}
 .dsegd{display:block;font-size:12.5px;color:#5b6a62;line-height:1.35}
 .cdiff{padding:12px 12px 10px;margin-top:4px}
 .cdiff .dsegd{color:var(--mute);margin-top:7px}
+/* possesso */
+.chip.hold .tc{box-shadow:0 0 0 2.5px var(--sd),0 0 0 5px rgba(255,255,255,.9),0 4px 12px rgba(0,0,0,.6)}
+.chip.hold .cn{background:#f3f6f2;color:#0b1424;box-shadow:none}
+.chip .md{position:absolute;left:-4px;bottom:-2px;width:11px;height:11px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1.5px #0b1424,0 0 8px rgba(224,177,58,.8);z-index:2}
 /* effetti */
 .cf{position:fixed;top:-14px;width:8px;height:14px;z-index:8;pointer-events:none;border-radius:2px;animation:cf 1.9s ease-in forwards}
 @keyframes cf{to{transform:translate(var(--dx),108vh) rotate(var(--rot))}}
@@ -492,6 +496,7 @@ body[data-view=career] .stadium::after{background:linear-gradient(180deg,rgba(6,
 .dtx b{display:block;font:700 14.5px/1.2 'Space Grotesk';white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dtx small{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11.5px;color:var(--mute);margin-top:3px;align-items:center}
 .dtx small em{font-style:normal;font-weight:700;color:var(--ink)}
+.dtx small.dab{display:block;color:#f3dc9c;font-size:11px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rd{display:inline-block;width:8px;height:8px;border-radius:50%;background:#9aa69f;margin-right:3px}.rd.R{background:#6db3ff}.rd.E{background:var(--gold);box-shadow:0 0 6px var(--gold)}
 .step{display:flex;align-items:center;gap:2px;flex:none;background:rgba(0,0,0,.25);border-radius:14px;padding:3px}
 .step .pm{width:38px;min-height:40px;padding:0;font-size:20px;border-radius:11px;background:rgba(255,255,255,.1);color:var(--ink)}
@@ -690,7 +695,7 @@ const D={
  fuori:{name:'Fuorigioco',kind:'A',cost:2,react:true,text:'Turno avversario: annulla un\'avanzata o un lancio, la palla passa alla tua difesa.'},
  fraseggio:{name:'Fraseggio',kind:'A',cost:1,text:'+2 Tecnica a un tuo giocatore per questo turno.'},
  reni:{name:'Colpo di reni',kind:'A',cost:2,parata:true,text:'Parata! Annulla un tiro, la palla passa alla tua difesa e peschi 1 carta.'},
- magia:{name:'Lello Magia',arch:'Il numero 10',kind:'G',zones:['CEN','ATT'],cost:5,tec:5,mar:1,kw:['giro'],text:'Tiro a giro: i suoi tiri non possono essere intercettati.'},
+ magia:{name:'Lello Magia',arch:'Il numero 10',kind:'G',zones:['CEN','ATT'],cost:4,tec:5,mar:1,kw:['giro'],text:'Tiro a giro: i suoi tiri non possono essere intercettati.'},
  genio:{name:'Genio Incostante',arch:'Il talento sprecato',kind:'G',zones:['ATT'],cost:3,tec:6,mar:0,kw:['lunatico'],text:'Lunatico: a inizio turno testa o croce; con croce ha −3 Tecnica per quel turno.'},
  zigzag:{name:'Peppiniello Zig-Zag',arch:"L'ala che dribbla tutti",kind:'G',zones:['ATT','CEN'],cost:3,tec:4,mar:1,kw:['dribbl','esterno'],text:'Dribblatore: chi prova a intercettarlo ha −1 Marcatura. Esterno: può crossare.'},
  libero:{name:'Don Libero',arch:'Il libero vecchio stampo',kind:'G',zones:['DIF'],cost:3,tec:2,mar:4,kw:['copre','costruttore'],text:'Diagonale: intercetta anche a centrocampo. Costruttore: una volta a turno avanza dalla Difesa senza girarsi.'},
@@ -742,6 +747,88 @@ const D={
  tacco:{name:'Tacco Morelli',arch:'Il colpo di tacco',kind:'G',zones:['ATT','CEN'],cost:3,tec:4,mar:0,kw:['dribbl'],text:'Dribblatore: chi prova a intercettarlo ha −1 Marcatura.'},
  principe:{name:'Principe Valente',arch:'Il talento elegante',kind:'G',zones:['CEN','ATT'],cost:4,tec:4,mar:2,kw:['regista','dribbl'],text:'Regista: arrivato in Attacco raddrizza un compagno. Dribblatore: chi lo intercetta ha −1 Marcatura.'}
 };
+/* ---------- abilità dei giocatori: catalogo, requisiti e assegnazione ---------- */
+const ABIL={
+ prima:{n:'Passaggio di prima',f:'pass',r:{t:3},d:'passando a un compagno della stessa zona non si gira.'},
+ filtr:{n:'Filtrante',f:'pass',r:{t:4},d:'da Centrocampo serve un compagno in Attacco scavalcando il centrocampo: lo possono intercettare solo i difensori.'},
+ lancio:{n:'Lancio lungo',f:'pass',r:{t:3},d:'dalla Difesa può passare direttamente a un compagno in Attacco.'},
+ cross:{n:'Cross',f:'pass',r:{t:3},d:'da Centrocampo crossa per un compagno in Attacco: +2 a chi tira di testa.'},
+ unodue:{n:'Uno-due',f:'pass',d:'chi gli passa la palla nella stessa zona se la fa restituire e avanza nella zona dopo, senza girarsi.'},
+ rifin:{n:'Rifinitore',f:'pass',r:{t:4},d:'chi riceve un suo passaggio ha +1 al tiro in questo turno.'},
+ regista:{n:'Regista',f:'pass',r:{t:3},d:'quando passa in avanti raddrizza un compagno girato.'},
+ tacco:{n:'Colpo di tacco',f:'pass',r:{t:4},d:'una volta a partita fa un passaggio in avanti che nessuno può intercettare.'},
+ palleg:{n:'Palleggiatore',f:'pass',d:'+1 Tecnica per ogni altro compagno a Centrocampo.'},
+ inser:{n:'Inserimento',f:'mov',d:'se è a Centrocampo può ricevere un passaggio buttandosi in Attacco.'},
+ sovrap:{n:'Sovrapposizione',f:'mov',d:'può portare palla nella zona successiva sfidando chi prova a fermarlo.'},
+ prof:{n:'Attacca la profondità',f:'mov',d:'+1 ai passaggi che riceve da un\'altra zona.'},
+ scatto:{n:'Scatto',f:'mov',d:'gioca nel turno in cui entra.'},
+ falso9:{n:'Falso nove',f:'mov',d:'dall\'Attacco intercetta e pressa anche a Centrocampo.'},
+ rapace:{n:'Rapace d\'area',f:'mov',d:'se il suo tiro viene parato, tira di nuovo subito (una volta a turno).'},
+ dribbling:{n:'Dribbling',f:'drib',r:{t:4},d:'può portare palla nella zona successiva saltando l\'uomo, Tecnica contro Marcatura.'},
+ tunnel:{n:'Tunnel',f:'drib',r:{t:4},d:'quando salta un avversario, quello resta girato anche nel turno dopo.'},
+ veronica:{n:'Veronica',f:'drib',r:{t:4},d:'una volta per turno avversario evita un pressing che gli ruberebbe la palla.'},
+ spalle:{n:'Spalle alla porta',f:'drib',d:'chi lo pressa ha bisogno di 1 punto in più.'},
+ fuori:{n:'Tiro da fuori',f:'tiro',r:{t:4},d:'può tirare anche da Centrocampo, con −2.'},
+ giro:{n:'Tiro a giro',f:'tiro',r:{t:4},d:'i suoi tiri non si possono intercettare.'},
+ volo:{n:'Tiro al volo',f:'tiro',r:{t:3},d:'+2 al tiro se in questo turno la palla è arrivata con cross, lancio o filtrante.'},
+ testa:{n:'Colpo di testa',f:'tiro',d:'+2 al tiro dopo un cross.'},
+ pallonetto:{n:'Pallonetto',f:'tiro',r:{t:4},d:'se dalla porta esce una Parata!, la scavalca e se ne gira un\'altra.'},
+ sponda:{n:'Sponda',f:'tiro',d:'+2 al tiro se in Attacco c\'è un altro compagno.'},
+ contro:{n:'Contropiedista',f:'tiro',d:'+2 al tiro se in questo turno la squadra ha rubato palla.'},
+ pressing:{n:'Pressing',f:'dif',r:{m:3},d:'+2 Marcatura quando pressa.'},
+ uomo:{n:'Marcatura a uomo',f:'dif',r:{m:3},d:'+1 Marcatura quando intercetta.'},
+ anticipo:{n:'Anticipo',f:'dif',r:{m:3},d:'intercetta anche le azioni a Centrocampo.'},
+ scivolata:{n:'Scivolata',f:'dif',r:{m:3},d:'+2 al primo intercetto della partita; se fallisce, prende un giallo.'},
+ muro:{n:'Muro',f:'dif',r:{m:3},d:'il primo intercetto di ogni turno non lo fa girare.'},
+ aereo:{n:'Gioco aereo',f:'dif',r:{m:3},d:'+2 Marcatura contro cross e lanci lunghi.'},
+ imposta:{n:'Impostazione',f:'dif',d:'una volta per turno passa dalla Difesa senza girarsi.'},
+ miracolo:{n:'Miracolo',f:'por',d:'una volta a partita, se la carta della porta non è una Parata!, se ne gira un\'altra.'},
+ portlib:{n:'Portiere-libero',f:'por',d:'esce su lanci lunghi e filtranti con Marcatura 4, una volta per turno.'},
+ rinvio:{n:'Rinvio lungo',f:'por',d:'dopo una parata la palla riparte da Centrocampo.'},
+ comanda:{n:'Comanda la difesa',f:'por',d:'i difensori hanno +1 Marcatura.'},
+ leader:{n:'Leader',f:'car',d:'finché è in campo i compagni hanno +1 Marcatura.'},
+ grinta:{n:'Grinta',f:'car',d:'+2 Tecnica quando la squadra è in svantaggio.'},
+ dodicesimo:{n:'Dodicesimo uomo',f:'car',d:'+2 Tecnica se entra con un Cambio; nel secondo tempo +1 Tecnica.'},
+ furbizia:{n:'Furbizia',f:'car',d:'chi lo pressa senza rubargli palla prende un giallo.'},
+ trascina:{n:'Trascinatore',f:'car',d:'quando la squadra segna, +1 Fiato nel turno dopo.'},
+ instancabile:{n:'Instancabile',f:'car',d:'a fine turno si raddrizza, pronto a intercettare.'},
+ giovane:{n:'Giovane promessa',f:'car',d:'dopo 3 turni in campo diventa Tecnica 4, Marcatura 2.'},
+ chiama:{n:'Chiama palla',f:'car',d:'quando la squadra ruba palla, peschi 1 carta.'},
+ semplice:{n:'Gioca semplice',f:'neg',d:'niente lanci, cross, filtranti né colpi di tacco.'},
+ specchia:{n:'Si specchia',f:'neg',d:'dopo aver ricevuto non può passare subito e ha −1 contro il pressing.'},
+ testacalda:{n:'Testa calda',f:'neg',d:'il primo intercetto che sbaglia gli costa un giallo.'},
+ lunatico:{n:'Lunatico',f:'neg',d:'a inizio turno testa o croce: con croce ha −3 Tecnica.'},
+ fiatocorto:{n:'Fiato corto',f:'neg',d:'dopo ogni azione resta girato anche nel turno dopo.'}
+};
+const FAMN={pass:'Passaggio',mov:'Movimento',drib:'Dribbling',tiro:'Tiro',dif:'Difesa',por:'Portiere',car:'Carattere',neg:'Difetti'};
+const AB={fulmine:['scatto','contro'],saetta:['scatto','cross'],morsa:['pressing','uomo'],tenaglia:['pressing'],ventola:['chiama','prima'],roccia:['muro','aereo'],catena:['muro'],ricamo:['regista','filtr'],velluto:['palleg','unodue'],cannone:['fuori','volo'],magia:['giro','rifin','tacco'],genio:['dribbling','tunnel','lunatico'],zigzag:['dribbling','cross'],libero:['anticipo','imposta'],torre:['sponda','testa','spalle'],nebbia:['falso9','prima'],bandiera:['leader','uomo'],gaetano:['rifin','fiatocorto'],polmone:['pressing','instancabile'],ruspa:['scivolata','testacalda'],rapina:['rapace','volo'],freccia:['sovrap','cross'],oriundo:['grinta','furbizia'],pupo:['giovane'],panchina:['dodicesimo'],lampo:['scatto','prof'],treno:['sovrap','instancabile'],cobra:['rapace','pallonetto'],sergente:['pressing','grinta'],tritatutto:['pressing','anticipo'],muraglia:['muro','uomo'],avvocato:['anticipo','uomo'],metronomo:['regista','lancio'],geometra:['palleg','semplice'],tacco:['tacco','veronica'],principe:['dribbling','tunnel','inser'],sara:['miracolo'],zanzara:['portlib'],gatto:[]};
+const PIEDE={saetta:'S',freccia:'S',treno:'S',zigzag:'S',magia:'S',tacco:'S',velluto:'S',catena:'S',lampo:'S',principe:'A',ricamo:'A'},PIEDEN={D:'destro',S:'sinistro',A:'ambidestro'};
+/* Le carte giocata col nuovo gioco a passaggi. */
+const CTX={
+ lancio:{text:'Chi ha la palla in Difesa la lancia a un tuo compagno in Attacco. Possono intercettarla solo i difensori.'},
+ filtrante:{text:'Chi ha la palla a Centrocampo la passa a un tuo compagno in Attacco scavalcando il centrocampo: possono intercettarla solo i difensori.'},
+ cross:{text:'Chi ha la palla a Centrocampo crossa per un tuo compagno in Attacco: +2 a chi tira di testa. Serve Tecnica 2.'},
+ unodue:{mod:null,text:'Chi ha la palla fa uno-due con un compagno pronto della stessa zona e avanza con la palla nella zona successiva, senza girarsi.'},
+ tunnel:{mod:null,text:'Chi ha la palla punta l\'uomo e la porta nella zona successiva; se lo salta, l\'avversario resta girato anche nel suo turno. Serve Tecnica 4.'},
+ velo:{text:'Il prossimo passaggio di chi ha la palla non si può intercettare. Serve Tecnica 3.'},
+ cambiogioco:{text:'Il prossimo passaggio di chi ha la palla non lo possono intercettare i giocatori con Muro.'},
+ giroA:{text:'Un tuo giocatore: il suo prossimo tiro non si può intercettare. Serve Tecnica 3.'},
+ tirovolo:{text:'Un tuo giocatore: +2 al suo prossimo tiro se in questo turno la palla è arrivata con cross, lancio o filtrante.'},
+ pallonetto:{text:'Un tuo giocatore: nel suo prossimo tiro, se dalla porta esce una Parata!, la scavalca e se ne gira un\'altra. Serve Tecnica 4.'},
+ gegen:{text:'Un tuo giocatore: +2 Marcatura nel suo prossimo pressing.'},
+ retro:{text:'Chi ha la palla la passa indietro a un compagno: sfuggi al pressing ma perdi metri.'},
+ fuori:{text:'Turno avversario: annulla un passaggio in avanti o un dribbling; la palla passa alla tua difesa.'},
+ falloT:{text:'Turno avversario: fermi un passaggio, un dribbling o un tiro. Un tuo giocatore prende un giallo.'},
+ finta:{text:'Turno avversario: annulla un pressing contro chi ha la palla, che scappa nella zona successiva.'},
+ protezione:{text:'Turno avversario: annulla un pressing contro chi ha la palla. Chi pressava resta girato.'},
+ inser:{text:'Un tuo centrocampista pronto si butta in Attacco (se ha la palla, se la porta dietro).'},
+ sovrapA:{text:'Sposta un tuo giocatore nella zona successiva e raddrizzalo (se ha la palla, se la porta dietro).'}
+};
+for(const [id,o] of Object.entries(CTX))Object.assign(D[id],o);
+const abLine=a=>`${ABIL[a].n}${ABIL[a].f==='neg'?' (difetto)':''}: ${ABIL[a].d}`;
+for(const [id,ab] of Object.entries(AB)){const d=D[id];d.ab=ab;d.kw=ab;d.pd=PIEDE[id]||'D';
+  if(d.kind==='G')d.text=ab.map(abLine).join(' ');
+  else if(ab.length)d.text='Portiere: parte in porta. '+ab.map(abLine).join(' ');}
 const FORMS={
  '4-4-2':{name:'4-4-2 Equilibrato',lim:{DIF:4,CEN:4,ATT:2},text:'Centrocampisti +1 Marcatura.'},
  '4-3-3':{name:'4-3-3 Offensivo',lim:{DIF:4,CEN:3,ATT:3},text:'Attaccanti +1 Tecnica.'},
@@ -755,11 +842,11 @@ const RAR={fulmine:'R',ventola:'R',roccia:'R',ricamo:'R',rapina:'R',freccia:'R',
 const rarOf=id=>RAR[id]||'C',RARN={C:'Comune',R:'Rara',E:'Epica'};
 const FLAV={gatto:'Non è un fenomeno. Però c\'è sempre.',fulmine:'Lo vedi partire, non lo vedi arrivare.',saetta:'Ha già segnato. Tu ancora lo cerchi.',morsa:'Se passa lui, passa il pallone. Insieme, mai.',tenaglia:'Pulito? No. Efficace? Sempre.',ventola:'«Dalla a me, dalla a me!»',roccia:'Gli attaccanti rimbalzano.',catena:'Diciotto anni di carriera, diciotto anni di urla.',ricamo:'Il pallone, con lui, non fa rumore.',velluto:'Un passaggio, un sorriso, un altro passaggio.',cannone:'Il portiere ha visto partire il tiro. Poi più niente.'};
 const ROLE={DIF:'Difensore',CEN:'Centrocampista',ATT:'Attaccante'};
-const IMG=new Set(['fulmine','saetta','morsa','tenaglia','ventola','roccia','catena','ricamo','velluto','cannone','sara']);
+const IMG=new Set(['fulmine','saetta','morsa','tenaglia','ventola','roccia','catena','ricamo','velluto','cannone','sara','bandiera']);
 const DECKS={
  A:{name:'Contropiede + Gegenpressing',form:'4-3-3',list:[['fulmine',2],['saetta',2],['morsa',2],['tenaglia',1],['ventola',1],['rapina',2],['freccia',2],['oriundo',1],['polmone',1],['ruspa',1],['zanzara',1],['uscita',2],['gegen',1],['lancio',1],['falloT',1],['tunnel',1],['cambio',1],['scivA',1],['protezione',1]]},
  B:{name:'Catenaccio + Tiki-taka',form:'5-3-2',list:[['roccia',2],['catena',1],['libero',2],['ricamo',2],['velluto',2],['nebbia',1],['bandiera',1],['gaetano',1],['cannone',2],['torre',2],['panchina',1],['sara',1],['reni',2],['fuori',1],['raddoppio',1],['lettura',1],['uscitaAlta',1],['cambio',1]]},
- C:{name:'Fantasisti + Tiki-taka',form:'3-5-2',list:[['magia',2],['genio',2],['zigzag',2],['nebbia',1],['velluto',2],['ricamo',1],['pupo',1],['gaetano',1],['catena',1],['libero',1],['panchina',1],['sara',1],['reni',1],['uscita',1],['velo',1],['giroA',1],['finta',1],['filtrante',1],['cross',1],['lettura',1],['inser',1]]}
+ C:{name:'Fantasisti + Tiki-taka',form:'3-5-2',list:[['magia',2],['genio',2],['zigzag',2],['nebbia',1],['velluto',2],['ricamo',1],['pupo',1],['gaetano',1],['catena',1],['libero',1],['panchina',1],['sara',1],['reni',1],['uscita',1],['velo',1],['giroA',1],['finta',1],['filtrante',1],['muraglia',1],['lettura',1],['avvocato',1]]}
 };
 let S=null,uid=1;
 const $=id=>document.getElementById(id);
@@ -778,41 +865,91 @@ function mkSide(k,side,form,list){
   return{k,side,form:form||DECKS[k].form,deck,hand:[],prep:2,fiato:2,field:[],porta:[],keeper:kc?kc.id:'gatto',keeperUsed:false,libUsed:false,goals:0,prepDone:false,stole:false,alto:0,mods:[],flow:null,ment:'eq',charge:0}}
 function draw(sd,n=1){for(let i=0;i<n&&sd.deck.length;i++)sd.hand.push(sd.deck.pop())}
 function log(m){S.log.unshift(m);S.log.length=Math.min(S.log.length,60)}
-function bT(f){return has(f,'pupo')&&f.age>=3?4:D[f.id].tec}
-function bM(f){return has(f,'pupo')&&f.age>=3?2:D[f.id].mar}
+function bT(f){return has(f,'giovane')&&f.age>=3?4:D[f.id].tec}
+function bM(f){return has(f,'giovane')&&f.age>=3?2:D[f.id].mar}
 const sideOf=f=>S.sides.p.field.includes(f)?S.sides.p:S.sides.a;
 const oppSd=sd=>sd===S.sides.p?S.sides.a:S.sides.p;
+const kpHas=(sd,a)=>!!sd.keeper&&(D[sd.keeper].ab||[]).includes(a);
 function tec(sd,f,shot){
   let t=bT(f)+(f.boost||0)-(f.luna?3:0)-(f.wear||0);
-  if(has(f,'garra')&&sd.goals<oppSd(sd).goals)t+=2;
-  if(has(f,'tiki'))t+=sd.field.filter(x=>x!==f&&x.zone==='CEN').length;
+  if(has(f,'grinta')&&sd.goals<oppSd(sd).goals)t+=2;
+  if(has(f,'palleg'))t+=sd.field.filter(x=>x!==f&&x.zone==='CEN').length;
+  if(has(f,'dodicesimo')&&S.ht)t++;
   if(sd.form==='4-3-3'&&f.zone==='ATT')t++;
   if(sd.form==='3-5-2'&&f.zone==='CEN')t++;
   if(sd.ment==='off')t++;if(sd.ment==='dif')t--;
   if(sd.charge&&sd.charge===S.tn[sd.side]&&S.turn===sd.side)t++;
   if(shot){
-    if(has(f,'torre')&&sd.field.some(x=>x!==f&&x.zone==='ATT'))t+=2;
+    if(has(f,'sponda')&&sd.field.some(x=>x!==f&&x.zone==='ATT'))t+=2;
     if(has(f,'testa')&&sd.flow==='cross')t+=2;
-    if(has(f,'fulmine')&&sd.stole)t+=2;
-    if(has(f,'cannone')&&f.zone==='CEN')t-=2;
+    if(has(f,'contro')&&sd.stole)t+=2;
+    if(has(f,'volo')&&sd.flow)t+=2;
+    if(f.assist)t++;
+    if(has(f,'fuori')&&f.zone==='CEN')t-=2;
   }
   return Math.max(0,t);
 }
 function mar(sd,f,press){
-  let m=bM(f)+sd.field.filter(x=>x!==f&&has(x,'bandiera')).length;
-  if(press){if(has(f,'mastino'))m+=2;m+=sd.alto}
+  let m=bM(f)+sd.field.filter(x=>x!==f&&has(x,'leader')).length;
+  if(press){if(has(f,'pressing'))m+=2;m+=sd.alto}
   if(sd.form==='4-4-2'&&f.zone==='CEN')m++;
   if(sd.form==='5-3-2'&&f.zone==='DIF')m++;
+  if(f.zone==='DIF'&&kpHas(sd,'comanda'))m++;
   if(sd.ment==='dif')m++;if(sd.ment==='off')m--;
   return Math.max(0,m);
 }
+
+/* ---------- chi ha la palla ---------- */
+/* La palla ce l'ha sempre un giocatore preciso (S.ball.h). Se quello non è più valido,
+   la prende il compagno migliore nella stessa zona; se nella zona non c'è nessuno, resta senza padrone. */
+function autoHolder(){
+  const b=S.ball;if(!b)return;const fs=S.sides[b.owner].field;
+  const cur=b.h!=null&&fs.find(f=>f.u===b.h);if(cur&&cur.zone===b.zone)return;
+  const c=fs.filter(f=>f.zone===b.zone).sort((x,y)=>(x.tapped?1:0)-(y.tapped?1:0)||bT(y)-bT(x))[0];b.h=c?c.u:null;
+}
+function getH(){autoHolder();const b=S.ball;return b.h==null?null:S.sides[b.owner].field.find(f=>f.u===b.h)||null}
+const isH=(s,f)=>!!f&&S.ball.owner===s&&getH()===f;
 const canAct=f=>!f.tapped&&(!f.fresh||has(f,'scatto'));
-const canAdv=(s,f)=>S.ball.owner===s&&f.zone===S.ball.zone&&S.ball.zone!=='ATT';
-const canShoot=(s,f)=>S.ball.owner===s&&((S.ball.zone==='ATT'&&f.zone==='ATT')||(has(f,'cannone')&&S.ball.zone==='CEN'&&f.zone==='CEN'));
-const canPress=(s,f)=>S.ball.owner!==s&&f.zone===opp(S.ball.zone);
 const zoneFull=(sd,z)=>sd.field.filter(f=>f.zone===z).length>=FORMS[sd.form].lim[z];
-const pressNeed=(od,tg)=>tg?tec(od,tg,false)+(tg.tapped?0:2):0;
-function takeMod(sd,id){const i=sd.mods.indexOf(id);if(i<0)return false;sd.mods.splice(i,1);return true}
+const canShoot=(s,f)=>isH(s,f)&&(f.zone==='ATT'||(has(f,'fuori')&&f.zone==='CEN'));
+const canCarry=(s,f)=>isH(s,f)&&f.zone!=='ATT'&&(has(f,'dribbling')||has(f,'sovrap'))&&!zoneFull(S.sides[s],nxt(f.zone));
+/* Tutti i passaggi possibili per chi ha la palla: stessa zona, zona davanti e le varianti date dalle abilità. */
+function passOpts(s,f){
+  const sd=S.sides[s],o=[];if(!isH(s,f))return o;
+  const simple=has(f,'semplice');
+  for(const r of sd.field){if(r===f)continue;
+    if(r.zone===f.zone){
+      o.push({r,to:r.zone,kind:'corto'});
+      if(has(r,'unodue')&&canAct(r)&&f.zone!=='ATT'&&!zoneFull(sd,nxt(f.zone)))o.push({r,to:nxt(f.zone),kind:'unodue'});
+      if(has(r,'inser')&&f.zone==='CEN'&&!zoneFull(sd,'ATT'))o.push({r,to:'ATT',kind:'inser'});
+    }else if(r.zone===nxt(f.zone)){
+      o.push({r,to:r.zone,kind:'avanti'});
+      if(f.zone==='CEN'&&has(f,'cross')&&!simple)o.push({r,to:'ATT',kind:'cross'});
+      if(has(f,'tacco')&&!f.tacco&&!simple)o.push({r,to:r.zone,kind:'avanti',tacco:true});
+    }else if(f.zone==='DIF'&&r.zone==='ATT'&&has(f,'lancio')&&!simple)o.push({r,to:'ATT',kind:'lancio'});
+  }
+  return o;
+}
+const canPass=(s,f)=>isH(s,f)&&!(f.slow&&has(f,'specchia'))&&passOpts(s,f).length>0;
+const canAdv=(s,f)=>canPass(s,f)||canCarry(s,f);
+const canPress=(s,f)=>S.ball.owner!==s&&(f.zone===opp(S.ball.zone)||(has(f,'falso9')&&f.zone==='ATT'&&S.ball.zone==='CEN'));
+const pressNeed=(od,tg)=>tg?tec(od,tg,false)+(tg.tapped?0:2)+(has(tg,'spalle')?1:0)-(tg.slow&&has(tg,'specchia')?1:0):0;
+/* Chi passa ha +2: intercettare un passaggio è difficile quanto rubare palla a uno non girato. */
+const PASS_BONUS=2;
+const passVal=(s,f,x)=>PASS_BONUS+tec(S.sides[s],f,false)+(x.kind!=='corto'&&x.kind!=='unodue'&&has(x.r,'prof')?1:0);
+const flowOf=(f,x)=>x.kind==='lancio'?'long':x.kind==='cross'?'cross':(x.kind==='avanti'&&f.zone==='CEN'&&x.to==='ATT'&&has(f,'filtr')&&!has(f,'semplice'))?'filtr':null;
+/* Chi può intercettare: chi marca la zona da cui parte l'azione; lanci lunghi, cross e filtranti scavalcano il centrocampo e li contrasta la difesa. */
+const izOf=(f,x,flow)=>flow==='long'||flow==='cross'||flow==='filtr'?opp(x.to):opp(f.zone);
+/* Il miglior intercetto possibile nella zona "zone": serve a mostrare il rischio prima di giocare. */
+function riskOf(s,f,zone,o={}){
+  if(o.noInt)return 0;
+  const sd=S.sides[other(s)];let m=0;
+  for(const y of sd.field)if(!y.tapped&&(y.zone===zone||((has(y,'anticipo')||has(y,'falso9'))&&zone==='CEN'))&&!(o.noMuro&&has(y,'muro')))m=Math.max(m,effM(y,f,o));
+  if(kpHas(sd,'portlib')&&!sd.libUsed&&(o.flow==='long'||o.flow==='filtr'))m=Math.max(m,4);
+  return m;
+}
+const hasModF=(f,id)=>(f.mods||[]).includes(id);
+function takeModF(f,id){const i=(f.mods||[]).indexOf(id);if(i<0)return false;f.mods.splice(i,1);return true}
 
 /* ---------- flusso della partita ---------- */
 function newGame(k,form){
@@ -822,29 +959,31 @@ function newGame(k,form){
 }
 function startMatch(c){
   uid=1;NM.a=c.aName||'CPU';SEEN.h.clear();SEEN.f.clear();tkLast='';
-  S={sides:{p:mkSide(c.pk||'X','p',c.pForm,c.pList),a:mkSide(c.ak||'X','a',c.aForm,c.aList)},ball:{owner:'p',zone:'CEN'},turn:'p',tn:{p:0,a:0},over:false,busy:false,ht:false,log:[],ctx:c.ctx||null,aName:NM.a,diff:DIFFS.includes(c.diff)?c.diff:'normale'};
+  S={sides:{p:mkSide(c.pk||'X','p',c.pForm,c.pList),a:mkSide(c.ak||'X','a',c.aForm,c.aList)},ball:{owner:'p',zone:'CEN',h:null},turn:'p',tn:{p:0,a:0},over:false,busy:false,ht:false,log:[],ctx:c.ctx||null,aName:NM.a,diff:DIFFS.includes(c.diff)?c.diff:'normale'};
   if(S.diff==='difficile'){S.sides.a.prep=3;S.sides.a.fiato=3}
   for(const s of['p','a']){const sd=S.sides[s];draw(sd,5);for(let i=0;i<3;i++)if(sd.deck.length)sd.porta.push(sd.deck.pop())}
   if(S.ctx==='tut')tutSetup();
   const first=c.first||(Math.random()<.5?'p':'a');
-  // Calcio d'inizio: chi inizia ha la palla; l'altra squadra ha 1 Fiato in più per tutta la partita e batte il secondo tempo.
-  S.ball.owner=first;S.kick=S.ctx==='tut'?null:first;
+  // Calcio d'inizio: chi inizia ha la palla; l'altra squadra ha 1 Fiato in più nel primo tempo e batte il secondo tempo.
+  S.ball={owner:first,zone:'CEN',h:null};S.kick=S.ctx==='tut'?null:first;
   if(S.kick)S.sides[other(first)].prep++;
   const sec=other(first),who=x=>x==='p'?'tu':NM.a;
-  log(`${NM.a} gioca col ${DECKS[S.sides.a.k]?'mazzo '+DECKS[S.sides.a.k].name+', ':''}modulo ${S.sides.a.form}. Sorteggio: calcio d'inizio ${first==='p'?'tuo':'di '+NM.a}, con la palla a centrocampo.${S.kick?` In cambio ${who(sec)} ${sec==='p'?'parti':'parte'} con 1 Fiato in più per tutta la partita e ${sec==='p'?'batterai':'batterà'} il secondo tempo.`:''}`);
+  log(`${NM.a} gioca col ${DECKS[S.sides.a.k]?'mazzo '+DECKS[S.sides.a.k].name+', ':''}modulo ${S.sides.a.form}. Sorteggio: calcio d'inizio ${first==='p'?'tuo':'di '+NM.a}, con la palla a centrocampo: la prende il primo giocatore che entra lì.${S.kick?` In cambio ${who(sec)} ${sec==='p'?'hai':'ha'} 1 Fiato in più per tutto il primo tempo e ${sec==='p'?'batterai':'batterà'} il secondo tempo.`:''}`);
   show('game');fx('whistle');
   startTurn(first,true);
 }
 function startTurn(s,first){
   S.turn=s;const sd=S.sides[s];S.tn[s]++;S.hot=null;
-  sd.field.forEach(f=>{f.tapped=false;f.fresh=false;f.boost=0;f.rib=false;f.costr=false;f.wear=0;f.age=(f.age||0)+1;
+  sd.field.forEach(f=>{f.tapped=false;f.fresh=false;f.boost=0;f.rib=false;f.costr=false;f.wear=0;f.mods=[];f.assist=false;f.slow=false;f.age=(f.age||0)+1;
     if(f.tired){f.tapped=true;f.tired=false}
     f.luna=has(f,'lunatico')&&Math.random()<.5;if(has(f,'lunatico'))log(`${NM[s]}: ${D[f.id].name} ${f.luna?'oggi non è in giornata (−3 Tecnica)':'oggi è ispirato'}.`);
-    if(has(f,'pupo')&&f.age===3)log(`${NM[s]}: ${D[f.id].name} è cresciuto: ora Tecnica 4, Marcatura 2!`)});
-  for(const k of['p','a'])S.sides[k].field.forEach(f=>f.muro=false);
+    if(has(f,'giovane')&&f.age===3)log(`${NM[s]}: ${D[f.id].name} è cresciuto: ora Tecnica 4, Marcatura 2!`)});
+  for(const k of['p','a'])S.sides[k].field.forEach(f=>{f.muro=false;f.vero=false});
   S.sides[other(s)].libUsed=false;
-  sd.fiato=sd.prep;sd.prepDone=false;sd.stole=false;sd.alto=0;sd.mods=[];sd.flow=null;
+  sd.fiato=sd.prep+(sd.trasc||0);if(sd.trasc)log(`${NM[s]}: squadra trascinata dal gol, +1 Fiato in questo turno.`);sd.trasc=0;
+  sd.prepDone=false;sd.stole=false;sd.alto=0;sd.mods=[];sd.flow=null;
   if(!first)draw(sd);
+  autoHolder();
   log(`Turno ${S.tn[s]}/8 ${s==='p'?'tuo':'di '+NM.a}.`);
   banner(s==='p'?'Il tuo turno':`Turno di ${NM.a}`,s==='p'?'me':'cpu');fx('turn',s);
   render();
@@ -859,13 +998,13 @@ async function endTurn(){
 }
 async function halftime(){
   log(`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}.`);
-  if(S.kick){S.ball={owner:other(S.kick),zone:'CEN'};log(`Secondo tempo: calcio d'inizio ${S.ball.owner==='p'?'tuo':'di '+NM.a}, palla a centrocampo.`)}
+  if(S.kick){const sk=other(S.kick);S.sides[sk].prep=Math.max(2,S.sides[sk].prep-1);S.ball={owner:sk,zone:'CEN',h:null};autoHolder();log(`Secondo tempo: calcio d'inizio ${sk==='p'?'tuo':'di '+NM.a}, palla a centrocampo. Finisce il Fiato in più del primo tempo.`)}
   fx('whistle');render();
   for(const s of['a','p']){
     const sd=S.sides[s];let ch;
     if(s==='a'||window.SIM)ch=sd.goals<oppSd(sd).goals?'carica':'calma';
     else ch=await new Promise(res=>{pendingAsk=true;const done=v=>{pendingAsk=false;res(v)};
-      openSheet(`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}`,`${S.kick?`<p>Il secondo tempo lo batte ${S.kick==='a'?'la tua squadra: palla a te a centrocampo':esc(NM.a)+': palla a loro a centrocampo'}.</p>`:''}<p>Cosa dici alla squadra negli spogliatoi?</p>${S.ctx==='tut'?'<p><b>Il Mister:</b> all\'intervallo scegli un discorso. Se stai perdendo caricali, se vuoi più carte tranquillizzali.</p>':''}`,[
+      openSheet(`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}`,`${S.kick?`<p>Il secondo tempo lo batte ${S.kick==='a'?'la tua squadra: palla a te a centrocampo, ma finisce il tuo Fiato in più del primo tempo':esc(NM.a)+': palla a loro a centrocampo, e finisce il loro Fiato in più del primo tempo'}.</p>`:''}<p>Cosa dici alla squadra negli spogliatoi?</p>${S.ctx==='tut'?'<p><b>Il Mister:</b> all\'intervallo scegli un discorso. Se stai perdendo caricali, se vuoi più carte tranquillizzali.</p>':''}`,[
         {label:'Caricali: +1 Tecnica a tutti nel tuo prossimo turno',cls:'good',fn:()=>done('carica')},
         {label:'Tranquillizzali: peschi 2 carte',cls:'good',fn:()=>done('calma')},
         {label:'Cambia modulo',cls:'good',fn:()=>done('modulo')}])});
@@ -886,39 +1025,41 @@ function endGame(){
   const t=p>a?'Hai vinto!':p<a?`Ha vinto ${NM.a}`:'Pareggio';
   setTimeout(()=>openSheet(t,`<div class="fin"><span class="me">${p}</span><i>–</i><span class="cpu">${a}</span></div><div class="fin2"><span>Tu</span><span>${esc(NM.a)}</span></div><p style="text-align:center">${p>a?'Gran partita, mister!':p<a?'Stavolta è andata male. La rigiochiamo?':'Un punto a testa, si poteva fare di più.'}</p>`,[{label:'Rivincita',cls:'good',fn:()=>{S=null;if(lastQuick)newGame(lastQuick.k,lastQuick.f);else{show('start');render()}}},{label:'Menu principale',cls:'ghost',fn:()=>{S=null;show('start');render()}}]),900);
 }
-function steal(d,zone){
-  S.ball={owner:d,zone};const sd=S.sides[d];sd.stole=true;fx('steal');
-  if(sd.field.some(f=>has(f,'ventola'))){draw(sd);log(`${NM[d]}: Ciccio Ventola fa pescare 1 carta.`)}
+function steal(d,zone,f){
+  S.ball={owner:d,zone,h:f&&f.zone===zone?f.u:null};autoHolder();const sd=S.sides[d];sd.stole=true;fx('steal');
+  const ch=sd.field.find(x=>has(x,'chiama'));if(ch){draw(sd);log(`${NM[d]}: ${D[ch.id].name} chiama palla, 1 carta pescata.`)}
 }
 function goal(s){
   const sd=S.sides[s],od=S.sides[other(s)];sd.goals++;
   log(`${s==='p'?'GOL! Hai segnato tu':'GOL di '+NM.a}! ${S.sides.p.goals}–${S.sides.a.goals}`);
   banner(s==='p'?'GOL!':`Gol di ${NM.a}`,s==='p'?'goal':'goal cpu');fx('goal',s);goalFx(s);
   while(od.porta.length<3&&od.deck.length)od.porta.push(od.deck.pop());
-  S.ball={owner:other(s),zone:'CEN'};
+  if(sd.field.some(x=>has(x,'trascina')))sd.trasc=1;
+  S.ball={owner:other(s),zone:'CEN',h:null};autoHolder();
   if(sd.goals>=3){render();endGame()}
 }
 function parata(d,id){
-  S.ball={owner:d,zone:'DIF'};fx('save');
+  const sd=S.sides[d],z=kpHas(sd,'rinvio')?'CEN':'DIF';S.ball={owner:d,zone:z,h:null};autoHolder();fx('save');
   if(id==='uscita')log(`${NM[d]}: Uscita bassa, tiro annullato e palla alla difesa.`);
   else if(id==='uscitaAlta')log(`${NM[d]}: Uscita alta, il portiere blocca il cross!`);
-  else{draw(S.sides[d]);log(`${NM[d]}: Colpo di reni, tiro annullato, palla alla difesa e 1 carta pescata.`)}
+  else if(id==='reni'){draw(sd);log(`${NM[d]}: Colpo di reni, tiro annullato, palla alla difesa e 1 carta pescata.`)}
+  if(z==='CEN')log(`${NM[d]}: rinvio lungo del portiere, si riparte da centrocampo.`);
 }
 function yellow(sd,f){
   f.yc=(f.yc||0)+1;
-  if(f.yc>=2){sd.field=sd.field.filter(x=>x!==f);log(`${NM[sd.side]}: secondo giallo, ${D[f.id].name} è espulso!`)}
+  if(f.yc>=2){sd.field=sd.field.filter(x=>x!==f);log(`${NM[sd.side]}: secondo giallo, ${D[f.id].name} è espulso!`);autoHolder()}
   else log(`${NM[sd.side]}: cartellino giallo per ${D[f.id].name}.`);
 }
 
 /* ---------- difesa: intercetti e reazioni ---------- */
-function effM(f,af){let m=mar(sideOf(f),f,false);if(af&&has(af,'dribbl'))m-=1;if(has(f,'scivolata')&&!f.sciv)m+=2;return Math.max(0,m)}
+function effM(f,af,o){let m=mar(sideOf(f),f,false);if(has(f,'uomo'))m++;if(has(f,'scivolata')&&!f.sciv)m+=2;if(has(f,'aereo')&&o&&(o.flow==='long'||o.flow==='cross'))m+=2;return Math.max(0,m)}
 function defOptions(sd,type,t,zone,af,o){
   const opts=[],hand=id=>sd.hand.find(c=>c.id===id);
-  const ints=o.noInt?[]:sd.field.filter(f=>!f.tapped&&(f.zone===zone||(has(f,'copre')&&zone==='CEN'))&&!(o.noMuro&&has(f,'muro')));
-  ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af),label:`Intercetta con ${D[f.id].name}`}));
-  const sv=hand('scivA');if(sv&&sd.fiato>=1)ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af)+2,card:sv,cost:1,sciv:true,label:`Scivolata di ${D[f.id].name} (1 Fiato)`}));
-  const rd=hand('raddoppio');if(rd&&sd.fiato>=1&&ints.length>=2){const two=[...ints].sort((x,y)=>effM(y,af)-effM(x,af)).slice(0,2);opts.push({kind:'int',fs:two,m:effM(two[0],af)+effM(two[1],af),card:rd,cost:1,label:`Raddoppio: ${D[two[0].id].name} + ${D[two[1].id].name} (1 Fiato)`})}
-  if(sd.keeper==='zanzara'&&!sd.libUsed&&(o.flow==='long'||o.flow==='filtr'))opts.push({kind:'lib',m:4,label:`Esce Zanzara Uccelli, il portiere-libero`});
+  const ints=o.noInt?[]:sd.field.filter(f=>!f.tapped&&(f.zone===zone||((has(f,'anticipo')||has(f,'falso9'))&&zone==='CEN'))&&!(o.noMuro&&has(f,'muro')));
+  ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o),label:`Intercetta con ${D[f.id].name}`}));
+  const sv=hand('scivA');if(sv&&sd.fiato>=1)ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o)+2,card:sv,cost:1,sciv:true,label:`Scivolata di ${D[f.id].name} (1 Fiato)`}));
+  const rd=hand('raddoppio');if(rd&&sd.fiato>=1&&ints.length>=2){const two=[...ints].sort((x,y)=>effM(y,af,o)-effM(x,af,o)).slice(0,2);opts.push({kind:'int',fs:two,m:effM(two[0],af,o)+effM(two[1],af,o),card:rd,cost:1,label:`Raddoppio: ${D[two[0].id].name} + ${D[two[1].id].name} (1 Fiato)`})}
+  if(kpHas(sd,'portlib')&&!sd.libUsed&&(o.flow==='long'||o.flow==='filtr'))opts.push({kind:'lib',m:4,label:`Esce ${D[sd.keeper].name}, il portiere-libero`});
   const fu=hand('fuori');if(fu&&sd.fiato>=2&&type==='adv')opts.push({kind:'card',card:fu,cost:2,label:'Fuorigioco (2 Fiato)'});
   const ft=hand('falloT');if(ft&&sd.fiato>=1&&sd.field.length)opts.push({kind:'card',card:ft,cost:1,label:'Fallo tattico: fermi l\'azione, ma prendi un giallo (1 Fiato)'});
   if(type==='shot'){
@@ -928,11 +1069,11 @@ function defOptions(sd,type,t,zone,af,o){
   return opts;
 }
 async function defend(d,type,t,zone,af,o={}){
-  const sd=S.sides[d],att=af?D[af.id].name:({long:'Lancio lungo',filtr:'Filtrante',cross:'Cross'}[o.flow]||'Lancio');
+  const sd=S.sides[d],att=D[af.id].name;
   const opts=defOptions(sd,type,t,zone,af,o);
   if(!opts.length)return null;
   if(d==='p'&&!window.SIM&&!opts.some(x=>x.kind==='card'||x.m>t))return null;
-  const atkO=af?{fs:[af],side:other(d),name:D[af.id].name,val:t,lab:'Tecnica'}:{act:{long:'lancio',filtr:'filtrante',cross:'cross'}[o.flow]||'lancio',side:other(d),name:att,val:t,lab:'Tecnica'};
+  const atkO={fs:[af],side:other(d),name:att,val:t,lab:'Tecnica'};
   const ch=d==='p'&&!window.SIM?await askP(type,t,opts,att,o):aiDef(sd,type,t,opts);
   render();
   if(!ch)return null;
@@ -940,46 +1081,70 @@ async function defend(d,type,t,zone,af,o={}){
   if(ch.kind==='int'){
     const ab=ch.fs.some(f=>has(f,'scivolata')&&!f.sciv);
     ch.fs.forEach(f=>{if(has(f,'scivolata')&&!f.sciv)f.sciv=true;if(has(f,'muro')&&!f.muro)f.muro=true;else f.tapped=true});
-    const who=ch.fs.map(f=>D[f.id].name).join(' e '),okI=ch.m>t;
-    await duel(type==='shot'?'Tiro':'Intercetto',atkO,{fs:ch.fs,side:d,name:ch.fs.map(f=>shortN(f.id)).join(' + '),val:ch.m,lab:ch.fs.length>1?'Raddoppio':ch.sciv?'Scivolata':'Marcatura'},!okI,okI?(type==='shot'?'Tiro murato!':'Palla rubata!'):(type==='shot'?'Il tiro passa!':'Passa!'),okI===(d==='p'));
-    if(ch.m>t){log(`${NM[d]}: ${who} ${ch.sciv||ab?'in scivolata ':''}intercett${ch.fs.length>1?'ano':'a'} (${ch.m} contro ${t}) e ruba${ch.fs.length>1?'no':''} palla!`);steal(d,ch.fs[0].zone);return'stolen'}
-    log(`${NM[d]}: ${who} prov${ch.fs.length>1?'ano':'a'} a intercettare, ma ${ch.m} non basta contro ${t}.`);
+    const who=ch.fs.map(f=>D[f.id].name).join(' e '),okI=ch.m>t,shot=type==='shot';
+    await duel(shot?'Tiro':o.carry?'1 contro 1':'Passaggio',atkO,{fs:ch.fs,side:d,name:ch.fs.map(f=>shortN(f.id)).join(' + '),val:ch.m,lab:ch.fs.length>1?'Raddoppio':ch.sciv?'Scivolata':'Marcatura'},!okI,okI?(shot?'Tiro murato!':o.carry?'Palla rubata!':'Intercettato!'):(shot?'Il tiro passa!':o.carry?'Saltato!':'Passa!'),okI===(d==='p'));
+    if(okI){log(`${NM[d]}: ${who} ${ch.sciv||ab?'in scivolata ':''}${shot?'mur'+(ch.fs.length>1?'ano':'a')+' il tiro':o.carry?'ferm'+(ch.fs.length>1?'ano':'a')+' '+att:'intercett'+(ch.fs.length>1?'ano':'a')} (${ch.m} contro ${t}) e ruba${ch.fs.length>1?'no':''} palla!`);steal(d,ch.fs[0].zone,ch.fs[0]);return'stolen'}
+    log(`${NM[d]}: ${who} prov${ch.fs.length>1?'ano':'a'} a fermarlo, ma ${ch.m} non basta contro ${t}.`);
     if((ch.sciv||ab)&&sd.field.includes(ch.fs[0]))yellow(sd,ch.fs[0]);
-    if(o.tunnel)ch.fs.forEach(f=>{f.tired=true;log(`${NM[other(d)]}: Tunnel! ${D[f.id].name} resterà girato anche nel suo turno.`)});
+    ch.fs.forEach(f=>{if(has(f,'testacalda')&&!f.tc&&sd.field.includes(f)){f.tc=true;log(`${NM[d]}: ${D[f.id].name} perde la testa.`);yellow(sd,f)}});
+    if(o.tunnel)ch.fs.forEach(f=>{if(sd.field.includes(f)){f.tired=true;log(`${NM[other(d)]}: Tunnel! ${D[f.id].name} resterà girato anche nel suo turno.`)}});
     return null;
   }
-  if(ch.kind==='lib'){sd.libUsed=true;await duel('Uscita del portiere',atkO,{card:'zanzara',side:d,name:'Zanzara',val:4,lab:'Marcatura'},!(4>t),4>t?'Anticipo del portiere!':'Non ci arriva!',(4>t)===(d==='p'));if(4>t){log(`${NM[d]}: Zanzara Uccelli esce dall'area e anticipa tutti!`);steal(d,'DIF');return'stolen'}log(`${NM[d]}: Zanzara Uccelli esce, ma non ci arriva.`);return null}
+  if(ch.kind==='lib'){sd.libUsed=true;const kn=D[sd.keeper].name;await duel('Uscita del portiere',atkO,{card:sd.keeper,side:d,name:shortN(sd.keeper),val:4,lab:'Marcatura'},!(4>t),4>t?'Anticipo del portiere!':'Non ci arriva!',(4>t)===(d==='p'));if(4>t){log(`${NM[d]}: ${kn} esce dall'area e anticipa tutti!`);steal(d,'DIF');return'stolen'}log(`${NM[d]}: ${kn} esce, ma non ci arriva.`);return null}
   const id=ch.card.id;
   await duel(type==='shot'?'Tiro':'Azione',atkO,{card:id,side:d,name:D[id].name},false,id==='fuori'?'Fuorigioco!':id==='falloT'?'Fallo tattico!':id==='uscitaAlta'?'Uscita alta!':'Parata!',d==='p');
-  if(id==='fuori'){log(`${NM[d]}: Fuorigioco! Palla alla difesa.`);S.ball={owner:d,zone:'DIF'};return'stolen'}
+  if(id==='fuori'){log(`${NM[d]}: Fuorigioco! Palla alla difesa.`);S.ball={owner:d,zone:'DIF',h:null};autoHolder();return'stolen'}
   if(id==='falloT'){const near=[...sd.field].sort((x,y)=>(x.zone===zone?0:1)-(y.zone===zone?0:1)||(x.yc||0)-(y.yc||0))[0];log(`${NM[d]}: Fallo tattico, azione fermata!`);if(near)yellow(sd,near);return'fouled'}
   parata(d,id);return'saved';
 }
 
-/* ---------- azioni ---------- */
-async function advance(s,f){
-  const sd=S.sides[s],from=S.ball.zone,t=tec(sd,f,false);
-  const velo=takeMod(sd,'velo'),cg=takeMod(sd,'cambiogioco'),tun=takeMod(sd,'tunnel'),ud=takeMod(sd,'unodue');
-  let stay=false;
-  if(ud&&sd.field.some(x=>x!==f&&x.zone===from)){stay=true;log(`${NM[s]}: Uno-due, ${D[f.id].name} resta pronto.`)}
-  if(has(f,'costruttore')&&from==='DIF'&&!f.costr){f.costr=true;stay=true;log(`${NM[s]}: ${D[f.id].name} costruisce dal basso senza fermarsi.`)}
-  if(!stay)f.tapped=true;if(has(f,'esperienza'))f.tired=true;S.hot=f.u;
-  log(`${NM[s]}: ${D[f.id].name} avanza da ${ZN[from]} (Tecnica ${t})${velo?' con un velo':''}.`);render();await sleep(pace(s==='a'?650:150));
-  const r=await defend(other(s),'adv',t,opp(from),f,{noInt:velo,noMuro:cg,tunnel:tun});
-  if(r)return;
-  S.ball.zone=nxt(from);
-  if(S.ball.zone==='CEN'&&!S.sides[other(s)].field.some(x=>x.zone==='CEN')){S.ball.zone='ATT';sd.flow='long';log(`${NM[s]}: centrocampo avversario vuoto, lancio lungo fino in Attacco!`)}
-  else log(`${NM[s]}: la palla arriva in ${ZN[S.ball.zone]}.`);
-  if(has(f,'sovrap')&&f.zone!==S.ball.zone){f.zone=S.ball.zone;log(`${NM[s]}: ${D[f.id].name} si sovrappone e accompagna l'azione in ${ZN[f.zone]}.`)}
-  if(has(f,'regista')&&S.ball.zone==='ATT'){const o=sd.field.find(x=>x!==f&&x.tapped&&!x.tired);if(o){o.tapped=false;log(`${NM[s]}: Regista, ${D[o.id].name} si raddrizza.`)}}
+/* ---------- azioni di chi ha la palla ---------- */
+async function pass(s,f,x,o={}){
+  if(x.kind==='unodue')return onetwo(s,f,x.r,passVal(s,f,x));
+  const sd=S.sides[s],d=other(s),from=f.zone,r=x.r,fwd=x.kind!=='corto';
+  const velo=takeModF(f,'velo'),cg=takeModF(f,'cambiogioco'),flow=o.flow||flowOf(f,x),t=passVal(s,f,x);
+  let stay=x.kind==='corto'&&has(f,'prima');
+  if(has(f,'imposta')&&from==='DIF'&&!f.costr){f.costr=true;stay=true}
+  if(!stay)f.tapped=true;if(has(f,'fiatocorto'))f.tired=true;S.hot=f.u;
+  if(x.tacco)f.tacco=true;
+  const how={corto:'passa corto a',cross:'crossa per',lancio:'lancia lungo per',inser:'serve l\'inserimento di'}[x.kind]||'passa a';
+  log(`${NM[s]}: ${D[f.id].name} ${x.tacco?'di tacco ':''}${how} ${D[r.id].name}${flow==='filtr'?' con un filtrante':''} (Tecnica ${t})${velo?' con un velo':''}.`);render();await sleep(pace(s==='a'?650:150));
+  const res=await defend(d,fwd?'adv':'short',t,izOf(f,x,flow),f,{noInt:velo||x.tacco,noMuro:cg,flow,cross:flow==='cross',to:x.to,recv:r});
+  if(res)return;
+  if(x.kind==='inser'){r.zone='ATT';r.fresh=false;log(`${NM[s]}: ${D[r.id].name} si butta in Attacco.`)}
+  S.ball={owner:s,zone:r.zone,h:r.u};if(flow)sd.flow=flow;
+  r.fresh=false;
+  if(has(f,'rifin'))r.assist=true;
+  if(has(r,'specchia'))r.slow=true;
+  if(has(f,'regista')&&fwd){const q=sd.field.find(y=>y!==f&&y!==r&&y.tapped&&!y.tired);if(q){q.tapped=false;log(`${NM[s]}: Regista, ${D[q.id].name} si raddrizza.`)}}
+  log(`${NM[s]}: ${D[r.id].name} riceve in ${ZN[r.zone]}.`);
+}
+async function onetwo(s,f,r,t){
+  const d=other(s),to=nxt(f.zone);
+  r.tapped=true;if(has(r,'fiatocorto'))r.tired=true;S.hot=f.u;
+  log(`${NM[s]}: uno-due tra ${D[f.id].name} e ${D[r.id].name} verso ${ZN[to]} (Tecnica ${t})!`);render();await sleep(pace(s==='a'?650:150));
+  const res=await defend(d,'adv',t,opp(f.zone),f,{to,recv:f,onetwo:true});
+  if(res){f.tapped=true;return}
+  f.zone=to;S.ball={owner:s,zone:to,h:f.u};
+  log(`${NM[s]}: ${D[f.id].name} si fa restituire la palla e arriva in ${ZN[to]}.`);
+}
+async function carry(s,f,o={}){
+  const sd=S.sides[s],d=other(s),to=nxt(f.zone),t=tec(sd,f,false),tun=o.tunnel||has(f,'tunnel');
+  S.hot=f.u;if(has(f,'fiatocorto'))f.tired=true;
+  log(`${NM[s]}: ${D[f.id].name} ${has(f,'dribbling')||o.card?'punta l\'uomo':'si sovrappone'} e porta palla verso ${ZN[to]} (Tecnica ${t}).`);render();await sleep(pace(s==='a'?650:150));
+  const res=await defend(d,'adv',t,opp(f.zone),f,{carry:true,to,tunnel:tun,recv:f});
+  if(res){f.tapped=true;return}
+  f.zone=to;S.ball={owner:s,zone:to,h:f.u};
+  if(o.card)f.tapped=true;
+  log(`${NM[s]}: ${D[f.id].name} arriva in ${ZN[to]} con la palla.`);
 }
 async function shoot(s,f){
   const sd=S.sides[s],d=other(s),od=S.sides[d];
-  const giro=takeMod(sd,'giroA')||has(f,'giro'),pal=takeMod(sd,'pallonetto'),volo=takeMod(sd,'tirovolo');
-  const t=tec(sd,f,true)+(volo&&sd.flow?2:0);
-  f.tapped=true;if(has(f,'esperienza'))f.tired=true;S.hot=f.u;fx('kick');
-  const zone=S.ball.zone==='ATT'?'DIF':'CEN';
-  log(`${NM[s]}: ${D[f.id].name} ${volo&&sd.flow?'calcia al volo':giro?'tira a giro':'tira'} (Tecnica ${t})!`);render();await sleep(pace(s==='a'?650:150));
+  const giro=takeModF(f,'giroA')||has(f,'giro'),pal=takeModF(f,'pallonetto')||has(f,'pallonetto'),volo=takeModF(f,'tirovolo');
+  const t=tec(sd,f,true)+(volo&&sd.flow&&!has(f,'volo')?2:0);
+  f.tapped=true;if(has(f,'fiatocorto'))f.tired=true;S.hot=f.u;fx('kick');
+  const zone=opp(f.zone);
+  log(`${NM[s]}: ${D[f.id].name} ${volo&&sd.flow?'calcia al volo':giro?'tira a giro':f.zone==='CEN'?'tira da fuori':'tira'} (Tecnica ${t})!`);render();await sleep(pace(s==='a'?650:150));
   const r=await defend(d,'shot',t,zone,f,{noInt:giro,cross:sd.flow==='cross'});
   if(r==='saved')return ribattuta(s,f);
   if(r)return;
@@ -990,22 +1155,27 @@ async function shoot(s,f){
     if(c){
       if(D[c.id].parata){await duel('Tiro in porta',shO,{card:c.id,side:d,name:D[c.id].name},false,'Parata!',d==='p');log(`Si gira la carta della porta: ${D[c.id].name}, Parata!`);parata(d,c.id);return ribattuta(s,f)}
       od.hand.push(c);last=c;log(`Si gira la carta della porta: ${D[c.id].name}, nessuna parata.`);
-      if(od.keeper==='sara'&&!od.keeperUsed&&od.porta.length){od.keeperUsed=true;const c2=od.porta.pop();
-        if(D[c2.id].parata){await duel('Saracinesca si allunga',shO,{card:c2.id,side:d,name:D[c2.id].name},false,'Parata!',d==='p');log(`Saracinesca Mancuso si allunga: si gira un'altra carta, ${D[c2.id].name}, Parata!`);parata(d,c2.id);return ribattuta(s,f)}
-        od.hand.push(c2);last=c2;log(`Saracinesca Mancuso ci prova, ma anche ${D[c2.id].name} non è una parata.`)}
+      if(kpHas(od,'miracolo')&&!od.keeperUsed&&od.porta.length){od.keeperUsed=true;const c2=od.porta.pop(),kn=D[od.keeper].name;
+        if(D[c2.id].parata){await duel(`Miracolo di ${shortN(od.keeper)}`,shO,{card:c2.id,side:d,name:D[c2.id].name},false,'Parata!',d==='p');log(`${kn} si allunga: si gira un'altra carta, ${D[c2.id].name}, Parata!`);parata(d,c2.id);return ribattuta(s,f)}
+        od.hand.push(c2);last=c2;log(`${kn} ci prova, ma anche ${D[c2.id].name} non è una parata.`)}
     }
   }
   await duel('Tiro in porta',shO,last?{card:last.id,side:d,name:D[last.id].name}:{card:'uscita',side:d,name:'Porta vuota'},true,'Nessuna parata!',s==='p');
   goal(s);
 }
 async function ribattuta(s,f){
-  if(!has(f,'ribattuta')||f.rib||S.over||!S.sides[s].field.includes(f))return;f.rib=true;
-  log(`${NM[s]}: ${D[f.id].name} è lì sulla ribattuta!`);S.ball={owner:s,zone:'ATT'};await shoot(s,f);
+  if(!has(f,'rapace')||f.rib||S.over||!S.sides[s].field.includes(f))return;f.rib=true;
+  log(`${NM[s]}: ${D[f.id].name} è lì sulla ribattuta!`);S.ball={owner:s,zone:f.zone,h:f.u};await shoot(s,f);
 }
 async function press(s,f,tg){
-  const sd=S.sides[s],d=other(s),od=S.sides[d];if(has(f,'esperienza'))f.tired=true;S.hot=f.u;
-  const gg=takeMod(sd,'gegen');
+  const sd=S.sides[s],d=other(s),od=S.sides[d];if(has(f,'fiatocorto'))f.tired=true;S.hot=f.u;
+  const gg=takeModF(f,'gegen');
   const m=mar(sd,f,true)+(gg?2:0),need=pressNeed(od,tg);
+  if(tg&&m>need&&has(tg,'veronica')&&!tg.vero){
+    tg.vero=true;f.tapped=true;
+    await duel('Pressing',{fs:[f],side:s,name:D[f.id].name,val:m,lab:'Marcatura'},{fs:[tg],side:d,name:D[tg.id].name},false,'Veronica!',d==='p');
+    log(`${NM[d]}: veronica di ${D[tg.id].name}, ${D[f.id].name} va a vuoto.`);render();return;
+  }
   if(tg){
     const opts=od.hand.filter(x=>(x.id==='protezione'&&od.fiato>=1)||(x.id==='finta'&&od.fiato>=2)).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
     if(opts.length){
@@ -1013,39 +1183,28 @@ async function press(s,f,tg){
       const uo=opts.filter(x=>x.id==='finta'||m>need);
       if(d==='p'&&!window.SIM){if(uo.length)ch=await new Promise(res=>{pendingAsk=true;const done=v=>{pendingAsk=false;res(v)};
         openSheet(`${D[f.id].name} pressa ${D[tg.id].name}`,`<p>Marcatura ${m} contro ${need}: ${m>need?'<b>ti ruba palla</b>':'non basta, ma col contrasto il tuo giocatore si gira e perde 1 Tecnica'}.</p>`,[...uo.map(x=>({label:`${D[x.id].name} (${D[x.id].cost} Fiato)`,cls:'good',fn:()=>done(x)})),{label:'Lascia fare',cls:'ghost',fn:()=>done(null)}])})}
-      else if(m>need&&difOf(d)!=='facile')ch=opts.find(x=>x.id==='finta'&&S.ball.zone!=='ATT'&&Math.random()<.5)||opts.find(x=>x.id==='protezione')||null;
+      else if(m>need&&difOf(d)!=='facile')ch=opts.find(x=>x.id==='finta'&&tg.zone!=='ATT'&&!zoneFull(od,nxt(tg.zone))&&Math.random()<.5)||opts.find(x=>x.id==='protezione')||null;
       if(ch){
         od.fiato-=D[ch.id].cost;od.hand=od.hand.filter(x=>x.u!==ch.u);f.tapped=true;
         await duel('Pressing',{fs:[f],side:s,name:D[f.id].name,val:m,lab:'Marcatura'},{card:ch.id,side:d,name:D[ch.id].name},false,ch.id==='finta'?'Finta di corpo!':'Protezione palla!',d==='p');
-        if(ch.id==='finta'&&S.ball.zone!=='ATT'){S.ball.zone=nxt(S.ball.zone);log(`${NM[d]}: Finta di corpo! ${D[tg.id].name} salta ${D[f.id].name} e porta la palla in ${ZN[S.ball.zone]}.`)}
-        else log(`${NM[d]}: Protezione palla! ${D[tg.id].name} copre il pallone, ${D[f.id].name} va a vuoto.`);
+        if(ch.id==='finta'&&tg.zone!=='ATT'&&!zoneFull(od,nxt(tg.zone))){tg.zone=nxt(tg.zone);S.ball={owner:d,zone:tg.zone,h:tg.u};log(`${NM[d]}: Finta di corpo! ${D[tg.id].name} salta ${D[f.id].name} e porta la palla in ${ZN[tg.zone]}.`)}
+        else log(`${NM[d]}: ${ch.id==='finta'?'Finta di corpo':'Protezione palla'}! ${D[tg.id].name} copre il pallone, ${D[f.id].name} va a vuoto.`);
         render();return;
       }
     }
   }
   if(tg)await duel('Pressing',{fs:[f],side:s,name:D[f.id].name,val:m,lab:gg?'Gegenpressing':'Marcatura'},{fs:[tg],side:d,name:D[tg.id].name,val:need,lab:tg.tapped?'Tecnica':'Tecnica +2'},m>need,m>need?'Palla rubata!':'Contrasto: −1 Tecnica',(m>need)===(s==='p'));
-  if(!tg||m>need){log(`${NM[s]}: ${D[f.id].name} ${gg?'fa gegenpressing e ':''}pressa${tg?` ${D[tg.id].name}`:''} (${m} contro ${need}), ruba palla e resta pronto a ripartire!`);steal(s,f.zone);return}
+  if(!tg||m>need){log(`${NM[s]}: ${D[f.id].name} ${gg?'fa gegenpressing e ':''}pressa${tg?` ${D[tg.id].name}`:''} (${m} contro ${need}), ruba palla e resta pronto a ripartire!`);steal(s,f.zone,f);return}
   f.tapped=true;
   tg.wear=(tg.wear||0)+1;const was=tg.tapped;tg.tapped=true;
   log(`${NM[s]}: ${D[f.id].name} pressa ${D[tg.id].name} (${m} contro ${need}): non ruba palla, ma il contrasto ${was?'':'lo costringe a girarsi e '}gli toglie 1 Tecnica. Ora basta superare ${pressNeed(od,tg)}.`);
-}
-async function longBall(s,kind,ext){
-  const sd=S.sides[s],d=other(s);
-  let t;
-  if(kind==='cross'){ext.tapped=true;t=tec(sd,ext,false)}
-  else{const pool=sd.field.filter(x=>x.zone===(kind==='long'?'ATT':'CEN'));t=pool.length?Math.max(...pool.map(x=>tec(sd,x,false))):3}
-  const nm={long:'Lancio lungo',filtr:'Filtrante',cross:`Cross di ${ext?D[ext.id].name:''}`}[kind];
-  log(`${NM[s]}: ${nm} verso l'Attacco (Tecnica ${t})!`);render();await sleep(pace(s==='a'?650:150));
-  const r=await defend(d,'adv',t,'DIF',null,{flow:kind});
-  if(r)return;
-  S.ball={owner:s,zone:'ATT'};sd.flow=kind;
-  if(kind==='filtr')sd.field.forEach(x=>{if(x.zone==='ATT')x.fresh=false});
-  log(`${NM[s]}: la palla arriva in Attacco${kind==='cross'?', i colpitori di testa sono pronti':''}.`);
+  if(has(tg,'furbizia')){log(`${NM[d]}: ${D[tg.id].name} se la fa fischiare: furbizia.`);yellow(sd,f)}
 }
 function playG(s,c,z){
   const sd=S.sides[s],d=D[c.id];sd.fiato-=d.cost;sd.hand=sd.hand.filter(x=>x.u!==c.u);
-  sd.field.push({u:c.u,id:c.id,zone:z,tapped:false,fresh:true,boost:0,age:0});fx('card');
+  const nf={u:c.u,id:c.id,zone:z,tapped:false,fresh:true,boost:0,age:0,mods:[]};sd.field.push(nf);fx('card');
   log(`${NM[s]}: schiera ${d.name} in ${ZN[z]}.`);
+  if(S.ball.owner===s&&S.ball.zone===z&&!getH()){S.ball.h=nf.u;log(`${NM[s]}: ${d.name} prende la palla.`)}
 }
 function playP(s,c){
   const sd=S.sides[s];sd.fiato-=D[c.id].cost;sd.hand=sd.hand.filter(x=>x.u!==c.u);sd.keeper=c.id;sd.keeperUsed=false;
@@ -1057,19 +1216,20 @@ async function counter(s,c){
   let yes;
   if(d==='p'&&!window.SIM)yes=await new Promise(res=>{pendingAsk=true;const done=v=>{pendingAsk=false;res(v)};
     openSheet(`${NM[s]} gioca ${D[c.id].name}`,`<p>${esc(D[c.id].text)}</p><p>Puoi annullarla con Lettura del gioco (2 Fiato).</p>`,[{label:'Lettura del gioco: annullala (2 Fiato)',cls:'good',fn:()=>done(true)},{label:'Lascia fare',cls:'ghost',fn:()=>done(false)}])});
-  else yes=difOf(d)!=='facile'&&(['lancio','filtrante','cross','velo','giroA','inser','cambio'].includes(c.id)||Math.random()<.25);
+  else yes=difOf(d)!=='facile'&&(['lancio','filtrante','cross','velo','giroA','inser','cambio','unodue','tunnel'].includes(c.id)||Math.random()<.25);
   if(!yes)return false;
   sd.fiato-=2;sd.hand=sd.hand.filter(x=>x.u!==lt.u);
   log(`${NM[d]}: Lettura del gioco! ${D[c.id].name} di ${NM[s]} è annullata.`);render();
   return true;
 }
 async function play(s,c,cost){useCard(s,c,cost);render();return!(await counter(s,c))}
-async function playMod(s,c){const sd=S.sides[s];if(await play(s,c,D[c.id].cost)){sd.mods.push(c.id);log(`${NM[s]}: ${D[c.id].name} pronto per la prossima azione.`)}}
+async function playModF(s,c,f){if(await play(s,c,D[c.id].cost)){(f.mods=f.mods||[]).push(c.id);log(`${NM[s]}: ${D[c.id].name} per ${D[f.id].name}.`)}}
 async function doCambio(s,cc,out,inc){
   const sd=S.sides[s],d=D[inc.id];if(!await play(s,cc,1))return;sd.fiato-=d.cost;sd.hand=sd.hand.filter(x=>x.u!==inc.u);
   const z=d.zones.includes(out.zone)?out.zone:d.zones[0];sd.field=sd.field.filter(x=>x!==out);
-  const nf={u:inc.u,id:inc.id,zone:z,tapped:false,fresh:false,boost:has({id:inc.id},'subentrato')?2:0,age:0};sd.field.push(nf);
+  const nf={u:inc.u,id:inc.id,zone:z,tapped:false,fresh:false,boost:has({id:inc.id},'dodicesimo')?2:0,age:0,mods:[]};sd.field.push(nf);
   log(`${NM[s]}: Cambio! Esce ${D[out.id].name}, entra ${d.name} in ${ZN[z]}${nf.boost?' (+2 Tecnica, ha voglia di spaccare il mondo)':''}.`);
+  if(S.ball.owner===s&&S.ball.h===out.u)S.ball.h=z===S.ball.zone?nf.u:null;autoHolder();
 }
 function prepCard(s,c){
   const sd=S.sides[s];sd.hand=sd.hand.filter(x=>x.u!==c.u);sd.prep++;sd.fiato++;sd.prepDone=true;
@@ -1091,14 +1251,47 @@ function aiDef(sd,type,t,opts){
   if(danger&&cards.length){const pref=cards.find(o=>o.card.id!=='falloT')||cards[0];return pref}
   return null;
 }
-const PREP_FIRST=['retro','tunnel','unodue','sovrapA','pallonetto','tirovolo','cambiogioco','palto','ripartenza','fraseggio','inser'];
+const PREP_FIRST=['retro','sovrapA','pallonetto','tirovolo','cambiogioco','palto','ripartenza','fraseggio','inser','tunnel','unodue'];
+/* La CPU valuta tutte le giocate per chi ha la palla (passaggi, conduzione, carte) e dà un punteggio:
+   avanzare, dare la palla a chi può giocare subito e non farsela intercettare. */
+function aiMoves(me,h){
+  const sd=S.sides[me],out=[],hand=id=>sd.hand.find(c=>c.id===id);
+  const fwdOK=r=>r.zone==='ATT'||sd.field.some(y=>y!==r&&y.zone===nxt(r.zone))||(has(r,'fuori')&&r.zone==='CEN');
+  const veloC=hand('velo'),canVelo=!!veloC&&tec(sd,h,false)>=3;
+  const evalPass=(x,cost,o={})=>{
+    const flow=o.flow||flowOf(h,x),t=passVal(me,h,x),risk=riskOf(me,h,izOf(h,x,flow),{flow,noInt:x.tacco});
+    let safe=t>risk,velo=false;
+    if(!safe&&canVelo&&sd.fiato>=cost+2&&!x.tacco){safe=true;velo=true}
+    const recv=x.kind==='unodue'?h:x.r,ready=x.kind==='unodue'||flow==='filtr'||canAct(recv);
+    const prog=Z.indexOf(x.to)-Z.indexOf(h.zone);
+    if(x.kind==='corto'&&(!(ready&&fwdOK(x.r))||x.r.held===S.tn[me]))return null;
+    return{sc:prog*10+(ready?8:-2)+(x.to==='ATT'&&ready?12:0)+(safe?6:-20-5*(risk-t))-cost*2-(velo?3:0)+(x.tacco?-1:0)+(flow==='cross'&&has(recv,'testa')?3:0),velo};
+  };
+  const add=(e,go)=>{if(e)out.push({sc:e.sc,go:async()=>{if(e.velo)await playModF(me,veloC,h);await go()}})};
+  if(!(h.slow&&has(h,'specchia')))for(const x of passOpts(me,h))add(evalPass(x,0),()=>pass(me,h,x));
+  if(canCarry(me,h)){const to=nxt(h.zone),t=tec(sd,h,false),risk=riskOf(me,h,opp(h.zone),{});out.push({sc:12+(to==='ATT'?12:0)+(t>risk?6:-20-5*(risk-t)),go:()=>carry(me,h)})}
+  const atk=sd.field.filter(y=>y.zone==='ATT'),simple=has(h,'semplice');
+  if(h.zone==='DIF'&&hand('lancio')&&sd.fiato>=2&&!simple)for(const r of atk){const x={r,to:'ATT',kind:'lancio'};add(evalPass(x,2),async()=>{if(await play(me,hand('lancio'),2))await pass(me,h,x)})}
+  if(h.zone==='CEN'&&!simple){
+    if(hand('filtrante')&&sd.fiato>=2)for(const r of atk){const x={r,to:'ATT',kind:'avanti'};add(evalPass(x,2,{flow:'filtr'}),async()=>{if(await play(me,hand('filtrante'),2))await pass(me,h,x,{flow:'filtr'})})}
+    if(hand('cross')&&sd.fiato>=1&&tec(sd,h,false)>=2&&!has(h,'cross'))for(const r of atk){const x={r,to:'ATT',kind:'cross'};add(evalPass(x,1),async()=>{if(await play(me,hand('cross'),1))await pass(me,h,x)})}
+  }
+  if(h.zone!=='ATT'&&!zoneFull(sd,nxt(h.zone))){
+    if(hand('unodue')&&sd.fiato>=1)for(const r of sd.field.filter(y=>y!==h&&y.zone===h.zone&&canAct(y))){const x={r,to:nxt(h.zone),kind:'unodue'};add(evalPass(x,1),async()=>{if(await play(me,hand('unodue'),1))await onetwo(me,h,r,passVal(me,h,x))})}
+    if(hand('tunnel')&&sd.fiato>=1&&tec(sd,h,false)>=4&&!canCarry(me,h)){const to=nxt(h.zone),risk=riskOf(me,h,opp(h.zone),{});out.push({sc:8+(to==='ATT'?6:0)+(tec(sd,h,false)>risk?6:-20-5*(risk-tec(sd,h,false))),go:async()=>{if(await play(me,hand('tunnel'),1))await carry(me,h,{card:true,tunnel:true})}})}
+  }
+  return out.sort((a,b)=>b.sc-a.sc);
+}
 async function runAI(me='a'){
   S.busy=true;render();const sd=S.sides[me],pd=S.sides[other(me)],w=ms=>sleep(pace(ms));
   await w(800);
   sd.ment=S.ctx==='tut'?'eq':sd.goals<pd.goals?'off':sd.goals>pd.goals?'dif':'eq';
   if(sd.hand.length&&(sd.prep<4||sd.hand.length>4)){
-    const c=sd.hand.find(c=>PREP_FIRST.includes(c.id))||[...sd.hand].sort((x,y)=>D[y.id].cost-D[x.id].cost)[0];
-    prepCard(me,c);render();await w(500);
+    // In Preparazione va la carta meno utile: azioni accessorie, doppioni d'azione, giocatori che non trovano posto; i giocatori schierabili per ultimi.
+    const fits=c=>D[c.id].kind==='G'&&D[c.id].zones.some(z=>!zoneFull(sd,z));
+    const rank=c=>{const d=D[c.id];if(PREP_FIRST.includes(c.id))return 0;if(d.kind==='P')return 1;if(d.kind==='G'&&!fits(c))return 2;if(d.kind==='A'&&!d.parata&&!d.react)return 3;if(d.kind==='A')return 4;return 5+d.cost};
+    const pl=sd.hand.filter(fits).length,c=[...sd.hand].sort((x,y)=>rank(x)-rank(y))[0];
+    if(rank(c)<5||pl>2)prepCard(me,c);render();await w(500);
   }
   const kp=sd.hand.find(c=>D[c.id].kind==='P');
   if(kp&&!sd.keeper&&sd.fiato>=D[kp.id].cost+1){playP(me,kp);render();await w(500)}
@@ -1106,59 +1299,47 @@ async function runAI(me='a'){
     const c=sd.hand.filter(c=>D[c.id].kind==='G'&&D[c.id].cost<=sd.fiato&&D[c.id].zones.some(z=>!zoneFull(sd,z))).sort((x,y)=>D[y.id].cost-D[x.id].cost)[0];
     if(!c)break;
     const cnt=z=>sd.field.filter(f=>f.zone===z).length;
-    const z=D[c.id].zones.filter(z=>!zoneFull(sd,z)).sort((x,y)=>cnt(x)-cnt(y)||Z.indexOf(y)-Z.indexOf(x))[0];
+    const want=z=>{let v=-cnt(z)*2;if(S.ball.owner===me){if(z===S.ball.zone&&!getH())v+=6;if(z===nxt(S.ball.zone))v+=3}if(z==='ATT')v+=1;return v};
+    const z=D[c.id].zones.filter(z=>!zoneFull(sd,z)).sort((x,y)=>want(y)-want(x)||Z.indexOf(y)-Z.indexOf(x))[0];
     playG(me,c,z);render();await w(550);
   }
   const hand=id=>sd.hand.find(c=>c.id===id);
-  for(let i=0;i<14&&!S.over&&!(S.ctx==='tut'&&S.tn[me]<=2);i++){
+  for(let i=0;i<16&&!S.over&&!(S.ctx==='tut'&&S.tn[me]<=2);i++){
     await w(500);
     if(S.ball.owner===me){
-      const sh=sd.field.filter(f=>canAct(f)&&canShoot(me,f)).sort((x,y)=>tec(sd,y,true)-tec(sd,x,true))[0];
-      if(sh){
-        const t=tec(sd,sh,true),blockers=pd.field.filter(x=>!x.tapped&&x.zone==='DIF'&&effM(x,sh)>t);
-        if(blockers.length&&hand('giroA')&&sd.fiato>=1&&!has(sh,'giro'))await playMod(me,hand('giroA'));
-        if(sd.flow&&hand('tirovolo')&&sd.fiato>=1)await playMod(me,hand('tirovolo'));
-        if(hand('pallonetto')&&sd.fiato>=2&&pd.porta.length&&Math.random()<.4)await playMod(me,hand('pallonetto'));
-        await shoot(me,sh);render();continue;
-      }
-      const atk=sd.field.some(x=>x.zone==='ATT');
-      if(S.ball.zone==='DIF'&&atk&&hand('lancio')&&sd.fiato>=2){if(await play(me,hand('lancio'),2))await longBall(me,'long');render();continue}
-      if(S.ball.zone==='CEN'&&atk){
-        const ext=sd.field.find(x=>x.zone==='CEN'&&!x.tapped&&has(x,'esterno'));
-        if(ext&&hand('cross')&&sd.fiato>=1){if(await play(me,hand('cross'),1))await longBall(me,'cross',ext);render();continue}
-        if(hand('filtrante')&&sd.fiato>=2){if(await play(me,hand('filtrante'),2))await longBall(me,'filtr');render();continue}
-      }
-      if(S.ball.zone==='ATT'&&hand('inser')&&sd.fiato>=1){const cm=sd.field.find(x=>x.zone==='CEN'&&!x.tapped);if(cm&&await play(me,hand('inser'),1)){cm.zone='ATT';cm.fresh=false;log(`${NM[me]}: Inserimento, ${D[cm.id].name} si butta in Attacco.`);render();continue}}
-      const av=sd.field.filter(f=>canAct(f)&&canAdv(me,f)).sort((x,y)=>tec(sd,y,false)-tec(sd,x,false))[0];
-      if(av){
-        const t=tec(sd,av,false),ints=pd.field.filter(x=>!x.tapped&&(x.zone===opp(S.ball.zone)||(has(x,'copre')&&opp(S.ball.zone)==='CEN')));
-        if(ints.some(x=>effM(x,av)>t)){
-          if(hand('velo')&&sd.fiato>=2)await playMod(me,hand('velo'));
-          else if(hand('cambiogioco')&&sd.fiato>=1&&ints.every(x=>has(x,'muro')||effM(x,av)<=t))await playMod(me,hand('cambiogioco'));
+      const h=getH();if(h)h.held=S.tn[me];
+      if(h&&canAct(h)){
+        if(canShoot(me,h)){
+          const alt=h.zone==='CEN'?aiMoves(me,h)[0]:null;
+          if(!(alt&&alt.sc>=24)){
+            const t=tec(sd,h,true),blockers=pd.field.filter(x=>!x.tapped&&x.zone===opp(h.zone)&&effM(x,h,{})>t);
+            if(blockers.length&&hand('giroA')&&sd.fiato>=1&&!has(h,'giro')&&tec(sd,h,false)>=3)await playModF(me,hand('giroA'),h);
+            if(sd.flow&&hand('tirovolo')&&sd.fiato>=1&&!has(h,'volo'))await playModF(me,hand('tirovolo'),h);
+            if(hand('pallonetto')&&sd.fiato>=2&&pd.porta.length&&!has(h,'pallonetto')&&tec(sd,h,false)>=4&&Math.random()<.4)await playModF(me,hand('pallonetto'),h);
+            await shoot(me,h);render();continue;
+          }
         }
-        if(hand('unodue')&&sd.fiato>=1&&sd.field.some(x=>x!==av&&x.zone===S.ball.zone))await playMod(me,hand('unodue'));
-        if(hand('tunnel')&&sd.fiato>=1&&Math.random()<.3)await playMod(me,hand('tunnel'));
-        await advance(me,av);render();continue;
+        const best=aiMoves(me,h)[0];
+        if(best&&best.sc>0){await best.go();render();continue}
       }
     }else{
-      const tgs=pd.field.filter(f=>f.zone===S.ball.zone);
-      let best=null;
-      for(const f of sd.field.filter(f=>canAct(f)&&canPress(me,f)))for(const tg of(tgs.length?tgs:[null])){
+      const tg=getH();let best=null;
+      for(const f of sd.field.filter(f=>canAct(f)&&canPress(me,f))){
         const need=pressNeed(pd,tg),m=mar(sd,f,true);
         const sc=(m>need?100:0)+m-need;
         if(!best||sc>best.sc)best={f,tg,sc,m,need};
       }
       if(best){
-        if(best.m<=best.need&&best.m+2>best.need&&hand('gegen')&&sd.fiato>=1)await playMod(me,hand('gegen'));
+        if(best.m<=best.need&&best.m+2>best.need&&hand('gegen')&&sd.fiato>=1)await playModF(me,hand('gegen'),best.f);
         const presser=sd.field.filter(f=>canAct(f)&&canPress(me,f)).length;
-        if((best.m>best.need||sd.mods.includes('gegen')||presser>=2)&&!(difOf(me)==='facile'&&Math.random()<.35)){await press(me,best.f,best.tg);render();continue}
+        if((best.m>best.need||hasModF(best.f,'gegen')||presser>=2)&&!(difOf(me)==='facile'&&Math.random()<.35)){await press(me,best.f,best.tg);render();continue}
       }
     }
     const cb=hand('cambio'),outP=sd.field.find(f=>f.tapped),inP=sd.hand.filter(c=>D[c.id].kind==='G'&&D[c.id].cost+1<=sd.fiato).sort((x,y)=>D[y.id].tec-D[x.id].tec)[0];
     if(cb&&outP&&inP&&D[inP.id].tec>=bT(outP)){await doCambio(me,cb,outP,inP);render();continue}
     const rp=hand('ripartenza');
-    const tp=sd.field.find(f=>f.tapped&&!f.tired&&(canAdv(me,f)||canShoot(me,f)||canPress(me,f)));
-    if(rp&&sd.fiato>=1&&tp){if(await play(me,rp,1))tp.tapped=false;log(`${NM[me]}: Ripartenza, ${D[tp.id].name} si raddrizza.`);render();continue}
+    const tp=sd.field.find(f=>f.tapped&&!f.tired&&(isH(me,f)||canPress(me,f)));
+    if(rp&&sd.fiato>=1&&tp){if(await play(me,rp,1)){tp.tapped=false;log(`${NM[me]}: Ripartenza, ${D[tp.id].name} si raddrizza.`)}render();continue}
     break;
   }
   await w(600);S.busy=false;
@@ -1169,7 +1350,7 @@ async function runAI(me='a'){
 function rulesHTML(t){return t.split(/(?<=\.)\s+(?=[A-ZÀ-Ý][^:.]{1,22}:)/).map(p=>{const i=p.indexOf(':');return i>0&&i<24?`<div><b>${esc(p.slice(0,i))}</b>${esc(p.slice(i))}</div>`:`<div>${esc(p)}</div>`}).join('')}
 function typeLine(d,id){return d.kind==='G'?`Giocatore — ${ROLE[d.zones[0]]} · ${SCH[id]||'Neutro'}`:d.kind==='P'?'Portiere':d.parata?'Azione — Parata!':d.react?'Azione — Reazione':d.mod?'Azione — Prossima giocata':'Azione'}
 function fullCard(id,f,sd){const d=D[id];const t=f?tec(sd,f,false):d.tec,m=f?mar(sd,f,false):d.mar;
-  return`<div class="mc" style="--fr:${frOf(id)}"><div class="in"><div class="nb"><span class="nm">${esc(d.name)}</span><span class="co" aria-label="Costo ${d.cost} Fiato">${d.cost}</span></div><div class="art">${art(id)}</div><div class="tl"><span>${esc(typeLine(d,id))}</span><span>S1</span></div><div class="tx">${d.arch?`<div><i>${esc(d.arch)}</i></div>`:''}${rulesHTML(d.text)}${FLAV[id]?`<div class="fl">«${esc(FLAV[id])}»</div>`:''}${d.kind==='G'?`<span class="pt" aria-label="Tecnica ${t}, Marcatura ${m}">${t} / ${m}</span>`:''}</div></div><div class="ft"><span>Il Mister · Serie 1</span><span>${d.kind==='G'?'TEC / MAR':''}</span></div></div>`}
+  return`<div class="mc" style="--fr:${frOf(id)}"><div class="in"><div class="nb"><span class="nm">${esc(d.name)}</span><span class="co" aria-label="Costo ${d.cost} Fiato">${d.cost}</span></div><div class="art">${art(id)}</div><div class="tl"><span>${esc(typeLine(d,id))}</span><span>${d.kind==='G'?'Piede '+PIEDEN[d.pd||'D']:'S1'}</span></div><div class="tx">${d.arch?`<div><i>${esc(d.arch)}</i></div>`:''}${rulesHTML(d.text)}${FLAV[id]?`<div class="fl">«${esc(FLAV[id])}»</div>`:''}${d.kind==='G'?`<span class="pt" aria-label="Tecnica ${t}, Marcatura ${m}">${t} / ${m}</span>`:''}</div></div><div class="ft"><span>Il Mister · Serie 1</span><span>${d.kind==='G'?'TEC / MAR':''}</span></div></div>`}
 
 /* ---------- carriera ---------- */
 const DIVS=[
@@ -1354,7 +1535,7 @@ function carRender(){
     for(const id of ids){const d=D[id],g=grpOf(d),r=rarOf(id);
       if(g!==grp){grp=g;h+=`<h3 class="sec">${g}<small>${inG[g]} nel mazzo</small></h3>`}
       const inD=CAR.deck[id]||0,own=CAR.coll[id],max=Math.min(d.kind==='P'?1:2,own);
-      h+=`<div class="drow${inD?' in':''}" style="--fr:${frOf(id)}"><button class="dn" data-car="card:${id}"><span class="dth">${art(id)}<i>${d.cost}</i></span><span class="dtx"><b>${esc(d.name)}</b><small>${d.kind==='G'?`<span>Tec <em>${d.tec}</em></span><span>Mar <em>${d.mar}</em></span>`:''}<span><i class="rd ${r}"></i>${RARN[r]}</span>${SCH[id]?`<span>${SCH[id]}</span>`:''}</small></span></button>
+      h+=`<div class="drow${inD?' in':''}" style="--fr:${frOf(id)}"><button class="dn" data-car="card:${id}"><span class="dth">${art(id)}<i>${d.cost}</i></span><span class="dtx"><b>${esc(d.name)}</b><small>${d.kind==='G'?`<span>Tec <em>${d.tec}</em></span><span>Mar <em>${d.mar}</em></span>`:''}<span><i class="rd ${r}"></i>${RARN[r]}</span>${SCH[id]?`<span>${SCH[id]}</span>`:''}</small>${(d.ab||[]).length?`<small class="dab">${d.ab.map(a=>esc(ABIL[a].n)).join(' · ')}</small>`:''}</span></button>
         <div class="step"><button class="pm" data-car="rem:${id}" aria-label="Togli ${esc(d.name)}" ${inD?'':'disabled'}>−</button><span class="cnt">${inD}<small>di ${own}</small></span><button class="pm plus" data-car="add:${id}" aria-label="Aggiungi ${esc(d.name)}" ${inD<max?'':'disabled'}>+</button></div></div>`;
     }
   }else if(cur==='album'){
@@ -1498,23 +1679,25 @@ function tutSetup(){
 const hcOf=id=>{const c=S.sides.p.hand.find(x=>x.id===id);return c?`.hc[data-h="${c.u}"]`:'.hand'};
 const chipOf=pred=>{const f=S.sides.p.field.find(pred);return f?`.chip[data-f="${f.u}"]`:'#pitch'};
 function canDoSomething(){const p=S.sides.p;
-  if(p.field.some(f=>canAct(f)&&(canAdv('p',f)||canShoot('p',f)||canPress('p',f))))return true;
-  if(p.hand.some(c=>D[c.id].kind==='G'&&D[c.id].cost<=p.fiato))return true;
+  if(p.field.some(f=>canAct(f)&&(isH('p',f)?(canShoot('p',f)||canPass('p',f)||canCarry('p',f)):canPress('p',f))))return true;
+  if(p.hand.some(c=>D[c.id].kind==='G'&&D[c.id].cost<=p.fiato&&D[c.id].zones.some(z=>!zoneFull(p,z))))return true;
   return!p.prepDone&&p.hand.length>0;}
 const TIPS=[
  {k:'intro',when:()=>S.turn==='p',txt:"Benvenuto, mister! Ti spiego tutto mentre giochiamo. Vince chi segna di più in 8 turni a testa, oppure chi arriva prima a 3 gol.",sel:()=>'#score'},
  {k:'porta',when:()=>true,txt:"Questa è la loro porta: le barrette gialle sono 3 carte coperte. Quando un tiro passa, se ne gira una. Se non è una Parata!, è gol.",sel:()=>'#gtop .goal'},
  {k:'fiato',when:()=>true,txt:"Il Fiato è la tua energia: lo spendi per schierare giocatori e giocare carte. Parti con 2 e torna pieno a ogni tuo turno.",sel:()=>'#mybar'},
- {k:'play',when:()=>myTurn()&&!S.sides.p.field.length&&S.sides.p.hand.some(c=>c.id==='saetta'),txt:"Tocca Nino Saetta qui in basso, poi tocca il + a Centrocampo, dove c'è la palla. Ha Scatto: può agire subito, senza aspettare il turno dopo.",sel:()=>hcOf('saetta')},
- {k:'adv',when:()=>myTurn()&&S.sides.p.field.some(f=>canAct(f)&&canAdv('p',f)),txt:"Ora tocca Nino in campo e scegli Avanza. Il centrocampo avversario è vuoto: la palla volerà con un lancio lungo fino in Attacco!",sel:()=>chipOf(f=>canAct(f)&&canAdv('p',f))},
+ {k:'play',when:()=>myTurn()&&!S.sides.p.field.length&&S.sides.p.hand.some(c=>c.id==='saetta'),txt:"Tocca Nino Saetta qui in basso, poi tocca il + a Centrocampo: la palla è lì, e chi entra dove c'è la palla la prende lui. Ha Scatto: può giocare subito.",sel:()=>hcOf('saetta')},
+ {k:'ball',when:()=>myTurn()&&S.ball.owner==='p'&&!!getH(),txt:"Vedi il pallone sul gettone? Ce l'ha lui. La palla ce l'ha sempre un giocatore preciso: può passarla a un compagno della sua zona o di quella davanti, tirare se è in Attacco o, con l'abilità giusta, portarla avanti da solo.",sel:()=>chipOf(f=>isH('p',f))},
  {k:'prep',when:()=>myTurn()&&!S.sides.p.prepDone&&S.sides.p.field.length>0&&S.sides.p.hand.length>0,txt:"Una volta per turno puoi mettere una carta in Preparazione: tocca una carta che non ti serve subito, per esempio Totò Tenaglia, e scegli \"Preparazione\". Avrai +1 Fiato per tutta la partita.",sel:()=>hcOf('tenaglia')},
- {k:'shoot',when:()=>myTurn()&&S.sides.p.field.some(f=>canAct(f)&&canShoot('p',f)),txt:"Palla in Attacco e un attaccante pronto: toccalo e scegli Tira! Se nessuno ti ferma si gira una carta della porta avversaria.",sel:()=>chipOf(f=>canAct(f)&&canShoot('p',f))},
- {k:'rocco',when:()=>myTurn()&&S.tn.p>=2&&S.ball.owner==='p'&&S.ball.zone==='ATT'&&!S.sides.p.field.some(f=>f.zone==='ATT')&&S.sides.p.hand.some(c=>c.id==='fulmine'),txt:"La palla è in Attacco ma non hai nessuno lì. Schiera Rocco Fulmine in Attacco: ha Scatto, quindi può tirare subito! Costa 4 Fiato: se non ti basta, metti prima una carta in Preparazione.",sel:()=>hcOf('fulmine')},
+ {k:'rocco',when:()=>myTurn()&&S.tn.p>=2&&S.ball.owner==='p'&&!S.sides.p.field.some(f=>f.zone==='ATT')&&S.sides.p.hand.some(c=>c.id==='fulmine'),txt:"Nino non ha nessuno a cui passarla. Schiera Rocco Fulmine in Attacco: ha Scatto, quindi può ricevere e tirare subito. Costa 4 Fiato: se non ti basta, metti prima una carta in Preparazione.",sel:()=>hcOf('fulmine')},
+ {k:'pass',when:()=>myTurn()&&S.sides.p.field.some(f=>isH('p',f)&&canAct(f)&&passOpts('p',f).some(x=>x.kind!=='corto')),txt:"Ora tocca chi ha la palla e scegli a chi passarla. I numeri ti dicono la sfida: la Tecnica di chi passa (col +2 del passaggio) contro la Marcatura del migliore che può intercettare. Chi riceve può giocare subito.",sel:()=>chipOf(f=>isH('p',f))},
+ {k:'shoot',when:()=>myTurn()&&S.sides.p.field.some(f=>canAct(f)&&canShoot('p',f)),txt:"Palla in Attacco a un giocatore pronto: toccalo e scegli Tira! Se nessuno ti ferma si gira una carta della porta avversaria.",sel:()=>chipOf(f=>canAct(f)&&canShoot('p',f))},
  {k:'goal',when:()=>S.sides.p.goals>0,txt:"Gooool! Dopo un gol la palla va all'avversario, che riparte da centrocampo, e la sua porta torna a 3 carte.",sel:()=>'#score'},
- {k:'press',when:()=>myTurn()&&S.ball.owner==='a'&&S.sides.p.field.some(f=>canAct(f)&&canPress('p',f)),txt:"La palla ce l'hanno loro: pressa! Tocca un tuo giocatore nella zona davanti alla palla. Se la tua Marcatura supera la loro Tecnica gliela rubi. Se no, il contrasto li gira e toglie 1 Tecnica: col secondo pressing di solito ce la fai.",sel:()=>chipOf(f=>canAct(f)&&canPress('p',f))},
- {k:'tapped',when:()=>myTurn()&&S.tn.p>=2,txt:"Occhio ai giocatori girati: chi ha agito resta girato fino al tuo prossimo turno, e un giocatore girato è facile da pressare per l'avversario. Attaccare ha sempre un rischio.",sel:()=>'#pitch'},
- {k:'ment',when:()=>myTurn()&&S.tn.p>=3,txt:"Questa è la Mentalità. Offensiva: +1 Tecnica e −1 Marcatura a tutti. Difensiva: il contrario. Toccala per cambiarla in base al risultato.",sel:()=>'.ment'},
- {k:'cards',when:()=>myTurn()&&S.tn.p>=4,txt:"Le carte grigie sono azioni. Alcune valgono per la tua prossima giocata, altre sono Reazioni e partono da sole nel turno avversario. Tieni un po' di Fiato da parte per usarle!",sel:()=>'.hand'},
+ {k:'press',when:()=>myTurn()&&S.ball.owner==='a'&&S.sides.p.field.some(f=>canAct(f)&&canPress('p',f)),txt:"La palla ce l'hanno loro: pressa chi ce l'ha! Tocca un tuo giocatore nella zona di fronte alla palla. Se la tua Marcatura supera la sua Tecnica gliela rubi; se no, il contrasto lo gira e gli toglie 1 Tecnica.",sel:()=>chipOf(f=>canAct(f)&&canPress('p',f))},
+ {k:'tapped',when:()=>myTurn()&&S.tn.p>=3,txt:"Occhio: chi passa, tira o pressa resta girato fino al tuo prossimo turno. E chi tiene la palla da girato è facile da pressare.",sel:()=>'#pitch'},
+ {k:'abil',when:()=>myTurn()&&S.tn.p>=3,txt:"Ogni giocatore ha le sue abilità: tocca un giocatore e poi \"Scheda\" per leggerle. Le giocate tecniche, come il tunnel, le fa solo chi ha abbastanza Tecnica.",sel:()=>'#pitch'},
+ {k:'ment',when:()=>myTurn()&&S.tn.p>=4,txt:"Questa è la Mentalità. Offensiva: +1 Tecnica e −1 Marcatura a tutti. Difensiva: il contrario. Toccala per cambiarla in base al risultato.",sel:()=>'.ment'},
+ {k:'cards',when:()=>myTurn()&&S.tn.p>=5,txt:"Le carte azione sono i trucchi del mister: alcune servono a chi ha la palla, altre partono da sole nel turno avversario (Reazioni). Tieni un po' di Fiato da parte per usarle!",sel:()=>'.hand'},
  {k:'end',when:()=>myTurn()&&!canDoSomething(),txt:"Hai fatto tutto quello che potevi: premi Fine turno.",sel:()=>'#endbtn'}
 ];
 function showTip(t){
@@ -1575,58 +1758,67 @@ const sheetLater=(...a)=>setTimeout(()=>openSheet(...a),30);
 $('shbtns').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const fn=shFns[+b.dataset.i];closeSheet();fn&&fn()});
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&!pendingAsk)closeSheet()});
 function askP(type,t,opts,att,o){
-  if(S.ctx==='tut')showTip({k:'react',txt:'Questo è il turno avversario, ma puoi ancora fare qualcosa! Se hai un giocatore non girato nella zona giusta puoi intercettare. Le scritte ti dicono già se ce la fai. Le reazioni si pagano col Fiato che non hai speso nel tuo turno.'});
+  if(S.ctx==='tut')showTip({k:'react',txt:'Questo è il turno avversario, ma puoi ancora fare qualcosa! Se hai un giocatore non girato nella zona giusta puoi intercettare. Le scritte ti dicono già se ce la fa. Le reazioni si pagano col Fiato che non hai speso nel tuo turno.'});
   return new Promise(res=>{
     pendingAsk=true;const done=v=>{pendingAsk=false;res(v)};
     const btns=opts.map(x=>({label:x.kind==='card'?x.label:`${x.label} (${x.m}${x.m>t?', ce la fa':', non basta'})${x.fs&&x.fs.length===1&&has(x.fs[0],'muro')&&!x.fs[0].muro?' – Muro, non si gira':''}`,cls:x.kind==='card'||x.m>t?'good':'',fn:()=>done(x)}));
     btns.push({label:'Lascia passare',cls:'ghost',fn:()=>done(null)});
-    const what=type==='shot'?'Se il tiro passa si gira una carta della tua porta: senza Parata! è gol.':o.flow?'Se passa, la palla arriva nella tua area.':'Se passa, la palla avanza di una zona.';
-    openSheet(type==='shot'?`${att} tira!`:o.flow?`${att}`:`${att} avanza`,`<p>Tecnica ${t}. ${what}</p>`,btns);
+    const rn=o.recv?D[o.recv.id].name:'';
+    const what=type==='shot'?'Se il tiro passa si gira una carta della tua porta: senza Parata! è gol.':o.carry||o.onetwo?'Se passa, avanza con la palla nella zona successiva.':`Se passa, la palla arriva a ${rn}.`;
+    openSheet(type==='shot'?`${att} tira!`:o.carry?`${att} prova a saltarti`:o.onetwo?`${att} fa uno-due`:o.recv?`${att} passa a ${shortN(o.recv.id)}`:att,`<p>Tecnica ${t}. ${what}</p>`,btns);
   });
 }
 const myTurn=()=>S&&S.turn==='p'&&!S.busy&&!S.over;
 async function act(fn){S.busy=true;render();await fn();if(S.over)return;S.busy=false;render()}
 function handSheet(u){
-  closeBar();const sd=S.sides.p,c=sd.hand.find(x=>x.u===u);if(!c)return;const d=D[c.id],my=myTurn(),btns=[],F=n=>!my||sd.fiato<n,own=S.ball.owner==='p';
-  const add=(label,dis,fn)=>btns.push({label,cls:'good',dis,fn});
+  closeBar();const sd=S.sides.p,c=sd.hand.find(x=>x.u===u);if(!c)return;const d=D[c.id],my=myTurn(),btns=[],F=n=>!my||sd.fiato<n;
+  const h=S.ball.owner==='p'?getH():null,hr=!!h&&my&&canAct(h),ht=h?tec(sd,h,false):0,hn=h?D[h.id].name:'';
+  const add=(label,dis,fn)=>btns.push({label,cls:'good',dis,fn}),no=l=>btns.push({label:l,dis:true});
   const tutLock=S.ctx==='tut'&&S.tn.p===1&&c.id==='saetta';
+  const needH=z=>!hr?(no(z?`Serve un tuo giocatore pronto con la palla in ${ZN[z]}`:'Serve un tuo giocatore pronto con la palla'),true):z&&h.zone!==z?(no(`La palla ce l'ha ${hn}, in ${ZN[h.zone]}: serve in ${ZN[z]}`),true):false;
+  const toAtk=(lab,cost,go)=>{const at=sd.field.filter(x=>x.zone==='ATT');if(!at.length)no('Serve un tuo compagno in Attacco');at.forEach(r=>add(`${lab} ${D[r.id].name} (${cost} Fiato)`,F(cost),()=>act(async()=>{if(await play('p',c,cost))await go(r)})))};
   if(d.kind==='G')d.zones.forEach(z=>add(`Schiera in ${ZN[z]} (${d.cost} Fiato)${zoneFull(sd,z)?' – reparto pieno':''}${tutLock&&z!=='CEN'?' – il Mister dice Centrocampo':''}`,F(d.cost)||zoneFull(sd,z)||(tutLock&&z!=='CEN'),()=>{playG('p',c,z);render()}));
   else if(d.kind==='P')add(sd.keeper?`Sostituisci ${D[sd.keeper].name} in porta (${d.cost} Fiato)`:`Metti in porta (${d.cost} Fiato)`,F(d.cost),()=>{playP('p',c);render()});
-  else if(d.mod)add(sd.mods.includes(c.id)?'Già pronto per la prossima azione':`Gioca ora: vale per la prossima azione (${d.cost} Fiato)`,F(d.cost)||sd.mods.includes(c.id),()=>act(()=>playMod('p',c)));
-  else if(c.id==='lancio')add('Lancia (2 Fiato): serve palla tua in Difesa e un tuo attaccante',F(2)||!own||S.ball.zone!=='DIF'||!sd.field.some(x=>x.zone==='ATT'),()=>act(async()=>{if(await play('p',c,2))await longBall('p','long')}));
-  else if(c.id==='filtrante')add('Filtrante (2 Fiato): serve palla tua a Centrocampo e un tuo attaccante',F(2)||!own||S.ball.zone!=='CEN'||!sd.field.some(x=>x.zone==='ATT'),()=>act(async()=>{if(await play('p',c,2))await longBall('p','filtr')}));
-  else if(c.id==='cross'){const ex=sd.field.filter(x=>x.zone==='CEN'&&!x.tapped&&has(x,'esterno'));if(!ex.length)btns.push({label:'Serve un tuo Esterno non girato a Centrocampo',dis:true});ex.forEach(x=>add(`Cross di ${D[x.id].name} (1 Fiato)`,F(1)||!own||S.ball.zone!=='CEN',()=>act(async()=>{if(await play('p',c,1))await longBall('p','cross',x)})))}
-  else if(c.id==='retro')add('Riporta la palla in Difesa (0 Fiato)',!my||!own||S.ball.zone==='DIF',()=>act(async()=>{if(await play('p',c,0)){S.ball.zone='DIF';log('Tu: retropassaggio, si riparte dalla difesa.')}}));
-  else if(c.id==='inser'){const cm=sd.field.filter(x=>x.zone==='CEN'&&!x.tapped);if(!cm.length)btns.push({label:'Serve un tuo centrocampista non girato',dis:true});cm.forEach(x=>add(`Inserisci ${D[x.id].name} in Attacco (1 Fiato)`,F(1)||zoneFull(sd,'ATT'),()=>act(async()=>{if(await play('p',c,1)){x.zone='ATT';x.fresh=false;log(`Tu: Inserimento, ${D[x.id].name} si butta in Attacco.`)}})))}
-  else if(c.id==='sovrapA'){const mv=sd.field.filter(x=>x.zone!=='ATT');if(!mv.length)btns.push({label:'Nessun giocatore da spostare',dis:true});mv.forEach(x=>add(`Porta ${D[x.id].name} in ${ZN[nxt(x.zone)]} (2 Fiato)`,F(2)||zoneFull(sd,nxt(x.zone)),()=>act(async()=>{if(await play('p',c,2)){x.zone=nxt(x.zone);x.tapped=false;x.fresh=false;log(`Tu: Sovrapposizione, ${D[x.id].name} sale in ${ZN[x.zone]}.`)}})))}
-  else if(c.id==='cambio'){const tp=sd.field.filter(f=>f.tapped);if(!tp.length)btns.push({label:'Serve un tuo giocatore girato da sostituire',dis:true});
+  else if(c.id==='lancio'){if(!needH('DIF')){if(has(h,'semplice'))no(`${hn} gioca semplice: niente lanci`);else toAtk('Lancio per',2,r=>pass('p',h,{r,to:'ATT',kind:'lancio'}))}}
+  else if(c.id==='filtrante'){if(!needH('CEN')){if(has(h,'semplice'))no(`${hn} gioca semplice: niente filtranti`);else toAtk('Filtrante per',2,r=>pass('p',h,{r,to:'ATT',kind:'avanti'},{flow:'filtr'}))}}
+  else if(c.id==='cross'){if(!needH('CEN')){if(has(h,'semplice'))no(`${hn} gioca semplice: niente cross`);else if(ht<2)no(`Serve Tecnica 2: ${hn} ha ${ht}`);else toAtk('Cross per',1,r=>pass('p',h,{r,to:'ATT',kind:'cross'}))}}
+  else if(c.id==='unodue'){if(!needH()){if(h.zone==='ATT')no('In Attacco non si può avanzare oltre: tira!');else if(zoneFull(sd,nxt(h.zone)))no(`${ZN[nxt(h.zone)]}: reparto pieno`);else{const ms=sd.field.filter(y=>y!==h&&y.zone===h.zone&&canAct(y));if(!ms.length)no('Serve un compagno pronto nella stessa zona');ms.forEach(r=>add(`Uno-due ${shortN(h.id)}–${shortN(r.id)} verso ${ZN[nxt(h.zone)]} (1 Fiato)`,F(1),()=>act(async()=>{if(await play('p',c,1))await onetwo('p',h,r,passVal('p',h,{r,kind:'unodue',to:nxt(h.zone)}))})))}}}
+  else if(c.id==='tunnel'){if(!needH()){if(h.zone==='ATT')no('In Attacco non si può avanzare oltre: tira!');else if(ht<4)no(`Serve Tecnica 4: ${hn} ha ${ht}`);else if(zoneFull(sd,nxt(h.zone)))no(`${ZN[nxt(h.zone)]}: reparto pieno`);else add(`${hn} punta l'uomo verso ${ZN[nxt(h.zone)]} (1 Fiato)`,F(1),()=>act(async()=>{if(await play('p',c,1))await carry('p',h,{card:true,tunnel:true})}))}}
+  else if(c.id==='retro'){if(!my||!h)no('Serve un tuo giocatore con la palla');else{const bk=sd.field.filter(y=>Z.indexOf(y.zone)<Z.indexOf(h.zone));if(!bk.length)no(`Nessun compagno dietro ${hn}`);bk.forEach(r=>add(`Indietro a ${D[r.id].name} in ${ZN[r.zone]} (0 Fiato)`,!my,()=>act(async()=>{if(await play('p',c,0)){S.ball={owner:'p',zone:r.zone,h:r.u};log(`Tu: ${hn} la passa indietro a ${D[r.id].name}.`)}})))}}
+  else if(c.id==='velo'||c.id==='cambiogioco'){if(!needH()){const req=c.id==='velo'?3:0;if(ht<req)no(`Serve Tecnica ${req}: ${hn} ha ${ht}`);else add(hasModF(h,c.id)?`Già pronto per ${hn}`:`Per ${hn}: vale per il suo prossimo passaggio (${d.cost} Fiato)`,F(d.cost)||hasModF(h,c.id),()=>act(()=>playModF('p',c,h)))}}
+  else if(['giroA','tirovolo','pallonetto','gegen'].includes(c.id)){const req={giroA:3,pallonetto:4}[c.id]||0,ts=sd.field.filter(y=>!y.tapped);if(!ts.length)no('Nessun tuo giocatore pronto');ts.forEach(y=>{const ok=tec(sd,y,false)>=req,dn=hasModF(y,c.id);add(`Per ${D[y.id].name}${dn?' (già pronto)':ok?'':` (serve Tecnica ${req})`} (${d.cost} Fiato)`,F(d.cost)||!ok||dn,()=>act(()=>playModF('p',c,y)))})}
+  else if(c.id==='inser'){const cm=sd.field.filter(x=>x.zone==='CEN'&&!x.tapped);if(!cm.length)no('Serve un tuo centrocampista non girato');cm.forEach(x=>add(`Inserisci ${D[x.id].name} in Attacco (1 Fiato)`,F(1)||zoneFull(sd,'ATT'),()=>act(async()=>{if(await play('p',c,1)){const hb=isH('p',x);x.zone='ATT';x.fresh=false;if(hb)S.ball.zone='ATT';log(`Tu: Inserimento, ${D[x.id].name} si butta in Attacco${hb?' con la palla':''}.`)}})))}
+  else if(c.id==='sovrapA'){const mv=sd.field.filter(x=>x.zone!=='ATT');if(!mv.length)no('Nessun giocatore da spostare');mv.forEach(x=>add(`Porta ${D[x.id].name} in ${ZN[nxt(x.zone)]} (2 Fiato)`,F(2)||zoneFull(sd,nxt(x.zone)),()=>act(async()=>{if(await play('p',c,2)){const hb=isH('p',x);x.zone=nxt(x.zone);x.tapped=false;x.fresh=false;if(hb)S.ball.zone=x.zone;log(`Tu: Sovrapposizione, ${D[x.id].name} sale in ${ZN[x.zone]}${hb?' con la palla':''}.`)}})))}
+  else if(c.id==='cambio'){const tp=sd.field.filter(f=>f.tapped);if(!tp.length)no('Serve un tuo giocatore girato da sostituire');
     tp.forEach(out=>add(`Fai uscire ${D[out.id].name}`,F(1),()=>{
       const ins=sd.hand.filter(x=>D[x.id].kind==='G');const b2=ins.map(inc=>({label:`Entra ${D[inc.id].name} (1 + ${D[inc.id].cost} Fiato)`,cls:'good',dis:sd.fiato<1+D[inc.id].cost,fn:()=>act(()=>doCambio('p',c,out,inc))}));
       if(!b2.length)b2.push({label:'Non hai giocatori in mano',dis:true});b2.push({label:'Annulla',cls:'ghost',fn:()=>{}});
-      sheetLater(`Chi entra al posto di ${D[out.id].name}?`,'<p>Il nuovo entrato è subito pronto ad agire.</p>',b2)}))}
-  else if(c.id==='ripartenza'){const tp=sd.field.filter(f=>f.tapped);if(!tp.length)btns.push({label:'Nessun tuo giocatore è girato',dis:true});tp.forEach(f=>add(`Raddrizza ${D[f.id].name} (1 Fiato)`,F(1),()=>act(async()=>{if(await play('p',c,1)){f.tapped=false;f.tired=false;log(`Tu: Ripartenza, ${D[f.id].name} si raddrizza.`)}})))}
+      sheetLater(`Chi entra al posto di ${D[out.id].name}?`,'<p>Il nuovo entrato è subito pronto a giocare.</p>',b2)}))}
+  else if(c.id==='ripartenza'){const tp=sd.field.filter(f=>f.tapped);if(!tp.length)no('Nessun tuo giocatore è girato');tp.forEach(f=>add(`Raddrizza ${D[f.id].name} (1 Fiato)`,F(1),()=>act(async()=>{if(await play('p',c,1)){f.tapped=false;f.tired=false;log(`Tu: Ripartenza, ${D[f.id].name} si raddrizza.`)}})))}
   else if(c.id==='palto')add('Gioca (2 Fiato)',F(2),()=>act(async()=>{if(await play('p',c,2)){sd.alto++;log('Tu: Pressing alto, +1 Marcatura ai pressing.')}}));
-  else if(c.id==='fraseggio'){if(!sd.field.length)btns.push({label:'Non hai giocatori in campo',dis:true});sd.field.forEach(f=>add(`+2 Tecnica a ${D[f.id].name} (1 Fiato)`,F(1),()=>act(async()=>{if(await play('p',c,1)){f.boost+=2;log(`Tu: Fraseggio, +2 Tecnica a ${D[f.id].name}.`)}})))}
-  else btns.push({label:'Reazione: si gioca da sola nel turno della CPU, quando serve',dis:true});
+  else if(c.id==='fraseggio'){if(!sd.field.length)no('Non hai giocatori in campo');sd.field.forEach(f=>add(`+2 Tecnica a ${D[f.id].name} (1 Fiato)`,F(1),()=>act(async()=>{if(await play('p',c,1)){f.boost+=2;log(`Tu: Fraseggio, +2 Tecnica a ${D[f.id].name}.`)}})))}
+  else no('Reazione: si gioca da sola nel turno avversario, quando serve');
   btns.push({label:'Metti in Preparazione (+1 Fiato)',cls:'',dis:!my||sd.prepDone,fn:()=>{prepCard('p',c);render()}});
   btns.push({label:'Chiudi',cls:'ghost',fn:()=>{}});
   openSheet(d.name,fullCard(c.id),btns);
 }
+const passLbl=(x,flow)=>{const n=shortN(x.r.id);return(x.kind==='corto'?`Passa corto a ${n}`:x.kind==='cross'?`Cross per ${n}`:x.kind==='lancio'?`Lancio lungo per ${n}`:x.kind==='inser'?`${n} si inserisce: palla in Attacco`:x.kind==='unodue'?`Uno-due con ${n} verso ${ZN[x.to]}`:`Passa a ${n} in ${ZN[x.to]}${flow==='filtr'?' (filtrante)':''}`)+(x.tacco?' di tacco':'')};
 function fieldActs(f){
   const sd=S.sides.p,btns=[];let note='';
-  {
-    if(!canAct(f))note=f.tapped?(f.tired?'È stanco: resta girato fino al prossimo turno.':'È girato: agirà dal prossimo turno.'):'Appena schierato: agisce dal prossimo turno.';
-    else{
-      if(canAdv('p',f))btns.push({label:`Avanza verso ${ZN[nxt(S.ball.zone)]} (Tecnica ${tec(sd,f,false)})`,cls:'good',fn:()=>act(()=>advance('p',f))});
-      if(canShoot('p',f))btns.push({label:`Tira (Tecnica ${tec(sd,f,true)}${sd.mods.includes('tirovolo')&&sd.flow?' +2 al volo':''})`,cls:'good',fn:()=>act(()=>shoot('p',f))});
-      if(canPress('p',f)){
-        const od=S.sides.a,tgs=od.field.filter(x=>x.zone===S.ball.zone),m=mar(sd,f,true)+(sd.mods.includes('gegen')?2:0);
-        if(!tgs.length)btns.push({label:`Pressa: nessun avversario lì, palla tua`,cls:'good',fn:()=>act(()=>press('p',f,null))});
-        tgs.forEach(tg=>{const need=pressNeed(od,tg);btns.push({label:`Pressa ${D[tg.id].name} (${m} contro ${need}${m>need?', ce la fai':', non basta: ma lo giri e gli togli 1 Tecnica'})`,cls:m>need?'good':'',fn:()=>act(()=>press('p',f,tg))})});
-      }
-      if(!btns.length)note=S.ball.owner==='p'?'Può agire solo se la palla è nella sua zona.':`Per pressare deve stare in ${ZN[opp(S.ball.zone)]}.`;
-    }
-  }
+  const hold=isH('p',f),vs=(t,k)=>` · ${t} contro ${k||'nessuno'}`;
+  if(!canAct(f)){note=f.tapped?(f.tired?'È stanco: resta girato fino al prossimo turno.':'È girato: giocherà dal prossimo turno.'):'Appena schierato: gioca dal prossimo turno.';if(hold)note+=' Intanto tiene la palla: occhio al pressing.';return{btns,note}}
+  if(hold){
+    if(canShoot('p',f)){const t=tec(sd,f,true)+(hasModF(f,'tirovolo')&&sd.flow&&!has(f,'volo')?2:0),k=riskOf('p',f,opp(f.zone),{noInt:has(f,'giro')||hasModF(f,'giroA')});btns.push({label:`Tira${f.zone==='CEN'?' da fuori':''}${vs(t,k)}`,cls:'good',fn:()=>act(()=>shoot('p',f))})}
+    if(f.slow&&has(f,'specchia'))note='Si specchia: in questo turno non può passare.';
+    else{const ord={inser:0,avanti:1,cross:1,lancio:0,unodue:2,corto:3};
+      passOpts('p',f).sort((a,b)=>ord[a.kind]-ord[b.kind]||(a.tacco?1:0)-(b.tacco?1:0)).forEach(x=>{const flow=flowOf(f,x),t=passVal('p',f,x),k=riskOf('p',f,izOf(f,x,flow),{flow,noInt:x.tacco||hasModF(f,'velo'),noMuro:hasModF(f,'cambiogioco')});btns.push({label:passLbl(x,flow)+vs(t,k),cls:t>k?'good':'',fn:()=>act(()=>pass('p',f,x))})})}
+    if(canCarry('p',f)){const to=nxt(f.zone),t=tec(sd,f,false),k=riskOf('p',f,opp(f.zone),{});btns.push({label:`${has(f,'dribbling')?'Dribbling':'Sovrapposizione'}: porta palla in ${ZN[to]}${vs(t,k)}`,cls:t>k?'good':'',fn:()=>act(()=>carry('p',f))})}
+    if(!btns.length&&!note)note='Ha la palla ma nessun compagno a cui passarla: schiera qualcuno nella sua zona o in quella davanti.';
+  }else if(canPress('p',f)){
+    const od=S.sides.a,tg=getH(),m=mar(sd,f,true)+(hasModF(f,'gegen')?2:0);
+    if(!tg)btns.push({label:'Pressa: la palla è senza padrone, è tua',cls:'good',fn:()=>act(()=>press('p',f,null))});
+    else{const need=pressNeed(od,tg);btns.push({label:`Pressa ${shortN(tg.id)}${vs(m,need)}${m>need?'':': lo giri e gli togli 1 Tecnica'}`,cls:m>need?'good':'',fn:()=>act(()=>press('p',f,tg))})}
+  }else note=S.ball.owner==='p'?(getH()?`Non ha la palla: ce l'ha ${D[getH().id].name}.`:'Nessuno ha la palla: schiera un giocatore dove si trova.'):'Per pressare deve stare nella zona di fronte alla palla.';
   return{btns,note};
 }
 function fieldSheet(u,mine){
@@ -1771,19 +1963,22 @@ function rulesSheet(){openSheet('Come si gioca',`<ul class="rules">
   <li><b>Obiettivo</b>: chi segna di più in 8 turni a testa, oppure chi arriva prima a 3 gol. All'intervallo (dopo il turno 4) scegli un discorso: carica, calma o cambio modulo.</li>
   <li><b>Tocca una carta</b> in mano o <b>un giocatore</b> in campo: in basso compare la barra con le mosse possibili, e "Scheda" mostra la carta intera. Ogni scontro (intercetto, pressing, tiro) appare a centro schermo coi numeri: toccalo per andare avanti. Quelli che possono agire adesso <b>brillano di verde</b>; i cerchi tratteggiati sono i posti liberi del tuo modulo: tocca un <b>+</b> per schierare lì un giocatore; le carte grigie costano più Fiato di quello che hai.</li>
   <li><b>Modulo</b>: scelto a inizio partita, decide quanti giocatori stanno in ogni reparto e dà un bonus. <b>Mentalità</b>: Offensiva (+1 Tecnica, −1 Marcatura) o Difensiva (il contrario), si cambia nel tuo turno dal pulsante in basso a sinistra.</li>
-  <li><b>Calcio d'inizio</b>: un sorteggio decide chi inizia, e quella squadra parte con la palla a centrocampo. L'altra squadra, per compensare, ha <b>1 Fiato in più per tutta la partita</b> e <b>batte il secondo tempo</b> (dopo l'intervallo la palla riparte a centrocampo e tocca a lei).</li>
+  <li><b>Calcio d'inizio</b>: un sorteggio decide chi inizia, e quella squadra parte con la palla a centrocampo. L'altra squadra, per compensare, ha <b>1 Fiato in più per tutto il primo tempo</b> e <b>batte il secondo tempo</b> (dopo l'intervallo la palla riparte a centrocampo e tocca a lei).</li>
   <li><b>Portiere</b>: ogni squadra ne ha sempre uno in porta dall'inizio, senza spendere Fiato. Nel mazzo ce n'è uno solo: i portieri forti hanno un'abilità in più.</li>
-  <li><b>Fiato</b> (i pallini verdi): parti con 2 (3 se non hai battuto il calcio d'inizio). A ogni turno puoi mettere 1 carta in Preparazione: +1 Fiato da subito e per sempre.</li>
-  <li>I giocatori appena schierati (bordo tratteggiato) agiscono dal turno dopo, salvo Scatto o Filtrante.</li>
-  <li><b>Avanza</b> porta la palla avanti di una zona, <b>Tira</b> dall'Attacco, <b>Pressa</b> quando la palla è dell'avversario. Chi agisce resta girato e diventa facile da pressare.</li>
-  <li><b>Pressing</b>: se la tua Marcatura supera la Tecnica dell'avversario rubi palla e resti pronto. Contro uno non girato ti servono 2 punti in più. Se non basta, il <b>contrasto</b> lo costringe a girarsi e gli toglie 1 Tecnica: pressando in due o tre, prima o poi la palla la prendi.</li>
+  <li><b>Fiato</b> (i pallini verdi): parti con 2 (3 nel primo tempo se non hai battuto il calcio d'inizio). A ogni turno puoi mettere 1 carta in Preparazione: +1 Fiato da subito e per sempre.</li>
+  <li>I giocatori appena schierati (bordo tratteggiato) giocano dal turno dopo, salvo Scatto o se ricevono un passaggio.</li>
+  <li><b>La palla ce l'ha un giocatore preciso</b> (il pallone sul suo gettone). Chi ha la palla può <b>passarla</b> a un compagno della sua zona o di quella davanti, <b>tirare</b> se è in Attacco o, se ha Dribbling o Sovrapposizione, <b>portarla avanti</b> da solo. Se nella zona della palla non c'è nessuno, la prende il primo che ci schieri.</li>
+  <li><b>Passaggi e 1 contro 1</b>: chi difende sceglie chi prova a intercettare. Vince il numero più alto: la Tecnica di chi passa o porta palla contro la Marcatura di chi marca. Chi passa ha <b>+2</b> (passare è più facile che saltare l'uomo). Chi passa, tira o pressa resta girato fino al tuo prossimo turno; chi riceve può giocare subito, anche se è appena entrato.</li>
+  <li><b>Abilità</b>: ogni giocatore ne ha da 1 a 3 (le trovi nella sua Scheda e nel menu ☰). Le giocate tecniche richiedono Tecnica o Marcatura minime: Tunnel e Colpo di tacco solo con Tecnica 4, Pressing solo con Marcatura 3.</li>
+  <li><b>Pressing</b>: pressi chi ha la palla. Se la tua Marcatura supera la sua Tecnica rubi palla e resti pronto. Contro uno non girato ti servono 2 punti in più. Se non basta, il <b>contrasto</b> lo costringe a girarsi e gli toglie 1 Tecnica: pressando in due o tre, prima o poi la palla la prendi.</li>
   <li><b>Tiro</b>: se passa si gira una delle 3 carte della porta (le barrette gialle). Con una Parata! il tiro è salvato, altrimenti è gol.</li>
-  <li><b>Carte "prossima giocata"</b> (Velo, Tiro a giro, Uno-due…) si giocano prima e valgono per la tua azione successiva. Le <b>reazioni</b> compaiono da sole nel turno avversario e si pagano col Fiato che non hai speso.</li>
+  <li><b>Carte giocata</b> (Velo, Tiro a giro, Gegenpressing…) le dai a un tuo giocatore e valgono per la sua prossima azione; Lancio lungo, Filtrante, Cross, Uno-due e Tunnel sono passaggi o dribbling da giocare subito. Le <b>reazioni</b> compaiono da sole nel turno avversario e si pagano col Fiato che non hai speso.</li>
   <li><b>Cartellini</b>: falli tattici e scivolate sbagliate danno il giallo; due gialli e il giocatore è espulso.</li>
-  <li>Se chiudi l'app a metà partita, la ritrovi nel menu con <b>Riprendi la partita</b>.</li></ul>`,[{label:'Chiudi',cls:'ghost',fn:()=>{}}])}
+  <li>Se chiudi l'app a metà partita, la ritrovi nel menu con <b>Riprendi la partita</b>.</li></ul>`,[{label:'Abilità dei giocatori',fn:()=>setTimeout(abilSheet,30)},{label:'Chiudi',cls:'ghost',fn:()=>{}}])}
+function abilSheet(){openSheet('Abilità dei giocatori',`<p>Ogni giocatore ha da 1 a 3 abilità. Quelle tecniche richiedono un minimo di Tecnica o Marcatura: per questo un mediano di rottura non farà mai un tunnel.</p>${Object.entries(FAMN).map(([k,n])=>`<h3 class="sec2">${n}</h3><ul class="rules">${Object.values(ABIL).filter(a=>a.f===k).map(a=>`<li><b>${esc(a.n)}</b>${a.r?` (${a.r.t?'Tecnica '+a.r.t:'Marcatura '+a.r.m} o più)`:''}: ${esc(a.d)}</li>`).join('')}</ul>`).join('')}`,[{label:'Chiudi',cls:'ghost',fn:()=>{}}])}
 function infoSheet(s){
   const sd=S.sides[s],me=s==='p',F=FORMS[sd.form];
-  openSheet(me?'La tua squadra':NM.a,`<dl class="kv">${me?'':`<dt>Difficoltà</dt><dd>${DIFN[S.diff||'normale']}</dd>`}<dt>Modulo</dt><dd>${esc(F.name)} (max ${F.lim.DIF}-${F.lim.CEN}-${F.lim.ATT}). ${esc(F.text)}</dd><dt>Mentalità</dt><dd>${MENT[sd.ment]}</dd><dt>Fiato</dt><dd>${sd.fiato} su ${sd.prep}${me?(sd.prepDone?' · Preparazione già fatta':' · puoi ancora mettere 1 carta in Preparazione'):''}</dd><dt>Porta</dt><dd>${sd.porta.length} carte coperte</dd><dt>Portiere</dt><dd>${sd.keeper?esc(D[sd.keeper].name)+'. '+esc(D[sd.keeper].text):'nessuno'}</dd><dt>In mano</dt><dd>${sd.hand.length} carte</dd><dt>Mazzo</dt><dd>${sd.deck.length} carte</dd>${me&&sd.mods.length?`<dt>Prossima azione</dt><dd>${sd.mods.map(m=>esc(D[m].name)).join(', ')}</dd>`:''}</dl>`,[{label:'Chiudi',cls:'ghost',fn:()=>{}}]);
+  openSheet(me?'La tua squadra':NM.a,`<dl class="kv">${me?'':`<dt>Difficoltà</dt><dd>${DIFN[S.diff||'normale']}</dd>`}<dt>Modulo</dt><dd>${esc(F.name)} (max ${F.lim.DIF}-${F.lim.CEN}-${F.lim.ATT}). ${esc(F.text)}</dd><dt>Mentalità</dt><dd>${MENT[sd.ment]}</dd><dt>Fiato</dt><dd>${sd.fiato} su ${sd.prep}${me?(sd.prepDone?' · Preparazione già fatta':' · puoi ancora mettere 1 carta in Preparazione'):''}</dd><dt>Porta</dt><dd>${sd.porta.length} carte coperte</dd><dt>Portiere</dt><dd>${sd.keeper?esc(D[sd.keeper].name)+'. '+esc(D[sd.keeper].text):'nessuno'}</dd><dt>In mano</dt><dd>${sd.hand.length} carte</dd><dt>Mazzo</dt><dd>${sd.deck.length} carte</dd>${me&&sd.field.some(f=>(f.mods||[]).length)?`<dt>Giocate pronte</dt><dd>${sd.field.flatMap(f=>(f.mods||[]).map(m=>esc(D[m].name)+' per '+esc(shortN(f.id)))).join(', ')}</dd>`:''}</dl>`,[{label:'Chiudi',cls:'ghost',fn:()=>{}}]);
 }
 function mentSheet(){
   if(!myTurn())return;const p=S.sides.p,o=(k,l)=>({label:l+(p.ment===k?' (attuale)':''),cls:p.ment===k?'':'good',fn:()=>setMent(k)});
@@ -1794,6 +1989,7 @@ function pauseMenu(){
   const p=S.sides.p,a=S.sides.a,car=S.ctx==='car',can=myTurn();
   openSheet('Partita in pausa',`<p>Tu ${p.goals} – ${a.goals} ${esc(NM.a)} · turno ${Math.max(S.tn.p,S.tn.a)}/8 · CPU ${DIFN[S.diff||'normale']}${can?'':'<br>Puoi abbandonare solo durante il tuo turno.'}</p>`,[
     {label:'Come si gioca',fn:()=>setTimeout(rulesSheet,30)},
+    {label:'Abilità dei giocatori',fn:()=>setTimeout(abilSheet,30)},
     {label:'Cronaca della partita',fn:()=>setTimeout(logSheet,30)},
     {label:`Suoni: ${SND.on?'accesi':'spenti'}`,fn:()=>{toggleSnd();setTimeout(pauseMenu,30)}},
     {label:`Velocità della CPU: ${SPD.fast?'veloce':'normale'}`,fn:()=>{toggleFast();setTimeout(pauseMenu,30)}},
@@ -1913,10 +2109,10 @@ const SEEN={h:new Set(),f:new Set()};
 let tkLast='';
 function chip(f,mine,sd){
   const en=!SEEN.f.has(f.u);SEEN.f.add(f.u);
-  const t=tec(sd,f,false),m=mar(sd,f,false);
-  const ready=mine&&myTurn()&&canAct(f)&&(canAdv('p',f)||canShoot('p',f)||canPress('p',f));
-  const cls=['chip',mine?'mine':'theirs',f.tapped?'tap':'',f.fresh&&!f.tapped?'fresh':'',ready?'ready':'',S.hot===f.u?'hot':'',en?'enter':'',mine&&SEL&&SEL.k==='f'&&SEL.u===f.u?'sel':''].filter(Boolean).join(' ');
-  return`<button class="${cls}" data-f="${f.u}" data-m="${mine?1:0}" aria-label="${esc(D[f.id].name)}, Tecnica ${t}, Marcatura ${m}${f.tapped?', girato':''}${f.fresh?', appena schierato':''}${f.yc?', ammonito':''}${ready?', può agire':''}"><span class="tw"><span class="tc">${art(f.id)}</span><span class="ts"><b><small>T</small>${t}</b><b><small>M</small>${m}</b></span>${f.yc?'<span class="yc"></span>':''}</span><span class="cn">${esc(shortN(f.id))}</span></button>`;
+  const t=tec(sd,f,false),m=mar(sd,f,false),s=mine?'p':'a',hold=S.ball.owner===s&&S.ball.h===f.u;
+  const ready=mine&&myTurn()&&canAct(f)&&(hold?(canShoot('p',f)||canPass('p',f)||canCarry('p',f)):canPress('p',f));
+  const cls=['chip',mine?'mine':'theirs',f.tapped?'tap':'',f.fresh&&!f.tapped?'fresh':'',ready?'ready':'',hold?'hold':'',S.hot===f.u?'hot':'',en?'enter':'',mine&&SEL&&SEL.k==='f'&&SEL.u===f.u?'sel':''].filter(Boolean).join(' ');
+  return`<button class="${cls}" data-f="${f.u}" data-m="${mine?1:0}" aria-label="${esc(D[f.id].name)}${hold?', ha la palla':''}, Tecnica ${t}, Marcatura ${m}${f.tapped?', girato':''}${f.fresh?', appena schierato':''}${f.yc?', ammonito':''}${ready?', può giocare':''}"><span class="tw"><span class="tc">${art(f.id)}</span><span class="ts"><b><small>T</small>${t}</b><b><small>M</small>${m}</b></span>${f.yc?'<span class="yc"></span>':''}${(f.mods||[]).length&&mine?'<span class="md" aria-hidden="true"></span>':''}</span><span class="cn">${esc(shortN(f.id))}</span></button>`;
 }
 /* Una linea del modulo: i giocatori schierati al centro, i posti liberi ai lati. */
 function lineHTML(sd,mine,z){
@@ -1944,10 +2140,12 @@ function hint(){
   if(S.over)return'<b>Partita finita</b>';
   if(S.turn!=='p')return`<b>Gioca ${esc(NM.a)}…</b><br>Se serve, ti chiederà di reagire.`;
   if(S.busy)return'…';
-  const p=S.sides.p;let h=S.ball.owner==='p'?`<b>Palla tua</b> in ${ZN[S.ball.zone]}`:'<b>Palla loro</b>: pressa per rubarla!';
-  if(!p.prepDone&&p.hand.length)h+='<br>Puoi mettere 1 carta in Preparazione (+1 Fiato)';
-  else if(!canDoSomething())h+='<br>Hai fatto tutto: chiudi il turno';
-  return h;
+  const p=S.sides.p,h=getH();let x;
+  if(S.ball.owner==='p')x=h?`<b>Palla a ${esc(shortN(h.id))}</b> in ${ZN[h.zone]}${canAct(h)?'':' (girato)'}`:`<b>Palla tua</b> in ${ZN[S.ball.zone]}: schiera qualcuno lì`;
+  else x=h?`<b>Palla a ${esc(shortN(h.id))}</b> (loro): pressalo!`:'<b>Palla loro</b>: pressa per rubarla!';
+  if(!p.prepDone&&p.hand.length)x+='<br>Puoi mettere 1 carta in Preparazione (+1 Fiato)';
+  else if(!canDoSomething())x+='<br>Hai fatto tutto: chiudi il turno';
+  return x;
 }
 let linesKey='';
 function sizeChips(){
@@ -1966,8 +2164,10 @@ function pitchLines(W,H){
 }
 function placeBall(){
   const pit=$('pitch'),b=$('ballx');if(!S||!pit||!b||!pit.clientHeight)return;
+  const pr=pit.getBoundingClientRect(),hc=pit.querySelector('.chip.hold .tw');
+  if(hc){const r=hc.getBoundingClientRect();b.style.opacity=1;b.style.transform=`translate(${Math.round(r.right-pr.left-13)}px,${Math.round(r.bottom-pr.top-24)}px)`;return}
   const h=pit.querySelector('.half.hb');if(!h){b.style.opacity=0;return}
-  const pr=pit.getBoundingClientRect(),hr=h.getBoundingClientRect();
+  const hr=h.getBoundingClientRect();
   b.style.opacity=1;b.style.transform=`translate(${Math.round(hr.right-pr.left-28)}px,${Math.round(hr.top-pr.top+hr.height/2-13)}px)`;
 }
 function render(){
@@ -1977,7 +2177,7 @@ function render(){
   const p=S.sides.p,a=S.sides.a,tn=Math.max(S.tn.p,S.tn.a),my=myTurn(),myN=S.ctx==='car'&&CAR?CAR.team:'Tu';
   $('score').innerHTML=`<span class="tm me">TU${crest(myN,true,24)}</span><span class="mid"><span class="gl"><span>${p.goals}</span><i>–</i><span>${a.goals}</span></span><span class="tn">${S.ht?'2°':'1°'} tempo · ${tn}/8</span></span><span class="tm cpu">${crest(NM.a,false,24)}${esc(abbr(NM.a))}</span>`;
   $('cpubar').innerHTML=`${crest(NM.a,false,18)}<span class="who">${esc(NM.a)}</span><span class="pill mod" aria-label="Modulo">${a.form}</span>${a.ment!=='eq'?`<span class="pill">${MENT[a.ment]}</span>`:''}<span class="sp"></span><span class="pill" aria-label="${a.hand.length} carte in mano">${IC.cards}${a.hand.length}</span><span class="pill" aria-label="Fiato ${a.fiato} su ${a.prep}">${IC.bolt}${a.fiato}/${a.prep}</span>`;
-  $('mybar').innerHTML=`${crest(myN,true,18)}<span class="who">Tu</span><span class="pill" aria-label="Fiato ${p.fiato} su ${p.prep}">${pips(p.fiato,p.prep)}</span><span class="pill mod" aria-label="Modulo">${p.form}</span>${p.mods.length?`<span class="pill gold">${p.mods.map(m=>esc(D[m].name)).join(', ')}</span>`:''}<span class="sp"></span><span class="pill" aria-label="${p.deck.length} carte nel mazzo">${IC.deck}${p.deck.length}</span>`;
+  $('mybar').innerHTML=`${crest(myN,true,18)}<span class="who">Tu</span><span class="pill" aria-label="Fiato ${p.fiato} su ${p.prep}">${pips(p.fiato,p.prep)}</span><span class="pill mod" aria-label="Modulo">${p.form}</span>${(()=>{const pm=p.field.flatMap(f=>(f.mods||[]).map(m=>`${D[m].name} (${shortN(f.id)})`));return pm.length?`<span class="pill gold">${esc(pm.join(', '))}</span>`:''})()}<span class="sp"></span><span class="pill" aria-label="${p.deck.length} carte nel mazzo">${IC.deck}${p.deck.length}</span>`;
   const rows=[['DIF','ATT','top'],['CEN','CEN','mid'],['ATT','DIF','bot']];
   $('rows').innerHTML=rows.map(([oz,mz,k])=>{
     const bo=S.ball.owner==='a'&&S.ball.zone===oz,bm=S.ball.owner==='p'&&S.ball.zone===mz;
