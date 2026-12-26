@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona a un colore solo (Android 13+): cappellino e baffi del Mister. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.8" android:scaleY="0.8" android:translateX="6" android:translateY="18">
+        <path android:fillColor="#FFFFFF" android:pathData="M37,36C36,16 47,8 60,8S84,16 83,36Q60,27 37,36Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M33,45Q60,33 87,45C93,49 92,55 86,54C70,46 50,46 34,54C28,55 27,49 33,45Z"/>
+        <path android:fillColor="#FFFFFF" android:pathData="M40,71C43,76 47,77 50,74C53,71 57,71 60,74C63,71 67,71 70,74C73,77 77,76 80,71C80,80 70,82 60,77C50,82 40,80 40,71Z"/>
+    </group>
+</vector>

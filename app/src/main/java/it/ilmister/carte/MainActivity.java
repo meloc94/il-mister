@@ -3,12 +3,17 @@ package it.ilmister.carte;
 import android.app.Activity;
 import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Display;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -16,10 +21,13 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
+import java.util.Collections;
+
 /** Mostra il gioco (assets/www/index.html) a tutto schermo in una WebView. */
 public class MainActivity extends Activity {
-    private static final int BG = Color.parseColor("#0c1f17");
+    private static final int BG = Color.parseColor("#edf1ee");
     private WebView web;
+    private FrameLayout root;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,7 +36,7 @@ public class MainActivity extends Activity {
         w.setStatusBarColor(BG);
         w.setNavigationBarColor(BG);
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         root.setBackgroundColor(BG);
 
         web = new WebView(this);
@@ -54,6 +62,9 @@ public class MainActivity extends Activity {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             WebView.setWebContentsDebuggingEnabled(true);   // solo nella build di prova: chrome://inspect
         }
+        // Da Android 15 è ogni vista a dire quanto deve correre: senza, a dito alzato si torna a 60 Hz e le animazioni scattano.
+        if (Build.VERSION.SDK_INT >= 35) web.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
+        web.addJavascriptInterface(new Telefono(), "Telefono");
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
@@ -76,8 +87,66 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
         }
 
+        barre(BG, true);
+
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl("file:///android_asset/www/index.html");
+    }
+
+    /** Il gioco (tema.js) dice di che colore sono le barre di sistema: chiare di giorno, scure di notte. */
+    private final class Telefono {
+        @JavascriptInterface
+        public void barre(String colore, boolean chiaro) {
+            final int c;
+            try { c = Color.parseColor(colore); } catch (IllegalArgumentException e) { return; }
+            runOnUiThread(() -> MainActivity.this.barre(c, chiaro));
+        }
+
+        /** Durante lo sbusto si chiede allo schermo la frequenza più alta (120 Hz dove c'è); poi si torna a quella normale. */
+        @JavascriptInterface
+        public void fluido(boolean si) { runOnUiThread(() -> MainActivity.this.fluido(si)); }
+
+        /** Fascia (alta 180 dp, centrata su y) in cui strisciare dal bordo strappa la bustina invece di tornare indietro; y &lt; 0 la toglie. */
+        @JavascriptInterface
+        public void bordi(int y) { runOnUiThread(() -> MainActivity.this.bordi(y)); }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void barre(int colore, boolean chiaro) {
+        Window w = getWindow();
+        w.setStatusBarColor(colore);
+        w.setNavigationBarColor(colore);
+        root.setBackgroundColor(colore);
+        web.setBackgroundColor(colore);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController ic = w.getInsetsController();
+            int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            if (ic != null) ic.setSystemBarsAppearance(chiaro ? m : 0, m);
+        } else {
+            w.getDecorView().setSystemUiVisibility(chiaro
+                    ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void fluido(boolean si) {
+        Display d = getWindowManager().getDefaultDisplay();
+        Display.Mode ora = d.getMode();
+        float hz = 0;   // 0 = decide il telefono
+        if (si) for (Display.Mode m : d.getSupportedModes())
+            if (m.getPhysicalWidth() == ora.getPhysicalWidth() && m.getPhysicalHeight() == ora.getPhysicalHeight())
+                hz = Math.max(hz, m.getRefreshRate());
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        if (p.preferredRefreshRate == hz) return;
+        p.preferredRefreshRate = hz;
+        getWindow().setAttributes(p);
+    }
+
+    private void bordi(int y) {
+        if (Build.VERSION.SDK_INT < 29) return;
+        float k = getResources().getDisplayMetrics().density;
+        web.setSystemGestureExclusionRects(y < 0 ? Collections.emptyList()
+                : Collections.singletonList(new Rect(0, Math.max(0, (int) ((y - 90) * k)), web.getWidth(), (int) ((y + 90) * k))));
     }
 
     private void handleBack() {

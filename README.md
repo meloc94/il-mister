@@ -4,16 +4,16 @@ Il gioco gira dentro una WebView: tutto quello che serve è in `app/src/main/ass
 (pagina del gioco, font e illustrazioni). Funziona offline e salva sul telefono la Carriera
 e la partita in corso (se chiudi l'app, la ritrovi con **Riprendi la partita**).
 
-## Novità della versione 0.2
-- Schermata di partita pensata per il telefono: sta tutta in uno schermo, anche sui modelli piccoli.
-- Tabellone in alto, campo con il pallone che si sposta, cronaca in una riga (toccala per la cronaca completa).
-- I giocatori che possono agire brillano di verde; le carte che non puoi pagare sono grigie.
-- Menu di pausa (☰): regole, cronaca, suoni, abbandona partita.
-- Tasto Indietro di Android: chiude i pannelli, mette in pausa, torna al menu.
-- Suoni (fischietto, tiro, gol) e vibrazione, disattivabili dall'icona dell'altoparlante.
-- Le carte senza disegno hanno un'immagine provvisoria (maglia con numero per i giocatori,
-  icona per le azioni) al posto del riquadro grigio.
-- Compatibile con Android 15/16 (target SDK 36, schermo intero con barre di sistema gestite).
+## Novità della versione 0.5
+- **200 carte**: 140 giocatori, 10 portieri e 50 azioni, con 64 abilità.
+- **Nuova grafica**: figurine con un volto diverso per ogni giocatore, campo chiaro coi moduli ben visibili, Edicola con le bustine da strappare.
+- **Nuovi comandi**: tocchi una carta o un giocatore e sul campo si accendono i bersagli coi numeri della sfida. Si può anche trascinare, tener premuto per la scheda e annullare.
+- **Tiro e Parata** sono valori a parte, oltre a Tecnica e Marcatura.
+- **Regole nuove**: dopo un gol la palla va a chi l'ha subito, intesa tra compagni di scuola, infortuni ed espulsioni, Piano partita, Zona Cesarini.
+- **Carriera**: allenamento coi doppioni, stato di forma, mazzo da 25 a 30 carte (o "Ci pensa il Mister").
+- **CPU** che sa giocare tutte le carte.
+- **Italiano e inglese**: segue la lingua del telefono, si cambia dalla schermata iniziale.
+- Le Carriere e le partite iniziate con le versioni precedenti continuano.
 
 ## Aggiungere un'illustrazione
 1. Formato 3:4 (consigliato 480×640, WebP). Il nome del file è l'id della carta: per esempio
