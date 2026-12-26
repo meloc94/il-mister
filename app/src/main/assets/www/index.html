@@ -40,7 +40,7 @@
       <button class="mtile" data-tut="go" id="tutbtn"><b id="tutttl">Impara a giocare</b><small id="tutsub">Partita guidata col Mister</small><span class="fig av" id="tutav"></span></button>
     </div>
   </nav>
-  <p class="ver">Il Mister · versione 0.5</p>
+  <p class="ver">Il Mister · versione 0.6</p>
 </section>
 
 <section id="career"></section>
@@ -413,9 +413,9 @@ const FLAV=LD('FLAV',{lepre:'Parte terzino, arriva ala. Torna? Ci sta lavorando.
 const ROLE={DIF:T('Difensore'),CEN:T('Centrocampista'),ATT:T('Attaccante')};
 const IMG=new Set(['fulmine','saetta','morsa','tenaglia','ventola','roccia','catena','ricamo','velluto','cannone','sara','bandiera']);
 const DECKS={
- A:{name:'Contropiede + Gegenpressing',form:'4-3-3',list:[['fulmine',2],['saetta',2],['morsa',2],['tenaglia',1],['cometa',1],['rapina',2],['freccia',1],['falco',1],['oriundo',1],['maratoneta',1],['cingolato',1],['zanzara',1],['uscita',2],['gegen',1],['lancio',1],['falloT',1],['tunnel',1],['potenza',1],['scivA',1],['protezione',1],['tuffo',1]]},
- B:{name:'Catenaccio + Tiki-taka',form:'5-3-2',list:[['roccia',1],['catena',2],['libero',1],['muraglia',1],['ricamo',1],['pallino',1],['velluto',2],['nebbia',1],['geometra',1],['gaetano',1],['cannone',1],['cecchino',1],['torre',1],['pertica',1],['panchina',1],['manone',1],['reni',2],['presa',1],['fuori',1],['raddoppio',1],['lettura',1],['uscitaAlta',1],['cambio',1]]},
- C:{name:'Fantasisti + Tiki-taka',form:'3-5-2',list:[['magia',1],['genio',1],['stregone',1],['poeta',1],['tuffo',1],['zigzag',2],['nebbia',1],['velluto',2],['ricamo',1],['virtuoso',1],['gaetano',1],['catena',1],['libero',1],['lucciola',1],['sara',1],['reni',1],['uscita',1],['velo',1],['giroA',1],['finta',1],['filtrante',1],['muraglia',1],['lettura',1],['avvocato',1]]}
+ A:{name:'Contropiede + Gegenpressing',form:'4-3-3',list:[['fulmine',2],['saetta',2],['morsa',2],['tenaglia',1],['cometa',1],['rapina',2],['freccia',1],['falco',1],['oriundo',1],['artiglio',1],['cingolato',1],['zanzara',1],['uscita',2],['gegen',1],['lancio',1],['falloT',1],['tunnel',1],['potenza',1],['scivA',1],['protezione',1],['tuffo',1]]},
+ B:{name:'Catenaccio + Tiki-taka',form:'5-3-2',list:[['roccia',1],['catena',2],['libero',1],['muraglia',1],['ricamo',1],['pennello',1],['velluto',2],['nebbia',1],['orologio',1],['gaetano',1],['cannone',1],['cecchino',1],['torre',1],['pertica',1],['panchina',1],['manone',1],['reni',2],['presa',1],['fuori',1],['raddoppio',1],['lettura',1],['uscitaAlta',1],['cambio',1]]},
+ C:{name:'Fantasisti + Tiki-taka',form:'3-5-2',list:[['magia',1],['genio',1],['stregone',1],['poeta',1],['tuffo',1],['zigzag',2],['scalpello',1],['velluto',2],['ricamo',1],['virtuoso',1],['gaetano',1],['catena',1],['libero',1],['lucciola',1],['sara',1],['reni',1],['uscita',1],['velo',1],['giroA',1],['finta',1],['filtrante',1],['muraglia',1],['lettura',1],['dandy',1]]}
 };
 let S=null,uid=1;
 const $=id=>document.getElementById(id);
@@ -423,6 +423,65 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const has=(f,k)=>(D[f.id].kw||[]).includes(k);
+/* ---------- stili di squadra e combo ----------
+   Stile: con STILE_N giocatori della stessa scuola in campo, in qualunque reparto, tutta la squadra ha il bonus di quella scuola.
+   Combo: coppie di abilità che si aiutano. Non aggiungono regole: danno un nome a quello che succede già. */
+const STILE_N=3;
+const STILI={
+ Contropiede:T('nel tuo turno, se avete appena rubato palla, +1 Tecnica e Tiro a tutti'),
+ Gegenpressing:T('+1 Marcatura a chi pressa'),
+ Catenaccio:T('+1 Marcatura a chi è in Difesa, quando intercetta o mura'),
+ 'Tiki-taka':T('chi fa un passaggio corto non si gira e può giocare ancora'),
+ Fantasisti:T('+1 Tiro a chi è in Attacco')
+};
+const COMBO={
+ testa:{n:T('Cross e testa'),a:['cross'],b:['testa'],d:T('+2 al tiro di testa')},
+ volo:{n:T('Assist al volo'),a:['rifin'],b:['volo'],d:T('+3 al tiro in tutto')},
+ autore:{n:T("Gol d'autore"),a:['rifin'],b:['giro','pallonetto'],d:T('+1 a un tiro difficile da fermare')},
+ tacco:{n:T('Tacco e gol'),a:['tacco'],b:['volo','rapace'],d:T('la palla arriva di sicuro a chi sa segnare')},
+ profondo:{n:T('Palla in profondità'),a:['lancio','filtr'],b:['prof'],d:T('+1 Tecnica su quel passaggio')},
+ imbucata:{n:T('Imbucata'),a:['smista'],b:['inser'],d:T("+1 Tecnica mentre l'altro si butta in Attacco")},
+ attacco:{n:T("Coppia d'attacco"),a:['sponda'],b:['sponda'],d:T('insieme in Attacco, +2 al tiro a tutti e due')},
+ riparti:{n:T('Ruba e riparti'),a:['pressing','recupero'],b:['contro','allungo'],d:T('uno ruba palla, l\'altro ha +2 al tiro o corre senza rischi')},
+ coppia:{n:T('Pressing di coppia'),a:['pressing','riaggr'],b:['pressing'],d:T('il primo contrasto toglie 1 Tecnica, il secondo ruba palla')},
+ caccia:{n:T('Caccia al pallone'),a:['pressing','recupero'],b:['chiama'],d:T('ogni palla rubata è una carta in più')},
+ guida:{n:T('Guida della difesa'),a:['leader'],b:['uomo','muro','chiusura'],d:T('nello stesso reparto, +1 Marcatura a chi ferma gli avversari')},
+ torello:{n:T('Torello'),a:['palleg'],b:['possesso'],d:T('insieme a Centrocampo, è difficile togliergli palla')}
+};
+const contaS=sd=>{const n={};for(const f of sd.field){const k=SCH[f.id];if(k)n[k]=(n[k]||0)+1}return n};
+const stili=sd=>{const n=contaS(sd);return Object.keys(n).filter(k=>n[k]>=STILE_N).sort((a,b)=>n[b]-n[a])};
+const stile=(sd,k)=>{let n=0;for(const f of sd.field)if(SCH[f.id]===k)n++;return n>=STILE_N};
+/* Palla appena rubata: in questo turno o in quello avversario appena finito. Vale solo mentre tocca a te. */
+const rubata=sd=>S.turn===sd.side&&!!(sd.stole||sd.ripresa);
+/* Da chiamare quando cambia chi è in campo: annuncia gli stili che si accendono o si spengono. */
+function stiliAgg(sd){
+  const ora=stili(sd),pr=sd.sti||[];sd.sti=ora;
+  for(const k of ora)if(!pr.includes(k)){log(T`${NM[sd.side]}: si accende lo stile ${k}, ${STILI[k]}.`);annuncio(T`Stile ${k}`,STILI[k],'stl',SC[k])}
+  for(const k of pr)if(!ora.includes(k))log(T`${NM[sd.side]}: lo stile ${k} si spegne, non ci sono più ${STILE_N} giocatori di quella scuola.`);
+}
+const inC=(id,l)=>l.some(k=>(D[id].kw||[]).includes(k));
+/* Le combo di un giocatore: va(id) dice se quel compagno la completa. */
+const legami=id=>Object.entries(COMBO).map(([k,c])=>{const a=inC(id,c.a),b=inC(id,c.b);return a||b?{k,c,va:x=>x!==id&&(a&&inC(x,c.b)||b&&inC(x,c.a))}:null}).filter(Boolean);
+/* Le combo che un passaggio fa scattare: [nome, chi, chi]. Se chi riceve è girato, contano solo quelle che aiutano il passaggio. */
+function comboDi(sd,f,x,flow){
+  const r=x.r,o=[];if(x.kind==='unodue')return o;
+  const at=x.to==='ATT',su=!r.tapped,tira=su&&(at||has(r,'fuori'));
+  if(flow==='cross'&&has(r,'testa')&&su)o.push(['testa',f,r]);
+  if(has(f,'rifin')&&tira){if(has(r,'volo'))o.push(['volo',f,r]);else if(has(r,'giro')||has(r,'pallonetto'))o.push(['autore',f,r])}
+  if(x.tacco&&at&&su&&(has(r,'volo')||has(r,'rapace')))o.push(['tacco',f,r]);
+  if((flow==='long'||flow==='filtr')&&has(r,'prof'))o.push(['profondo',f,r]);
+  if(x.kind==='inser'&&has(f,'smista'))o.push(['imbucata',f,r]);
+  if(at&&su&&has(r,'sponda')){const y=sd.field.find(y=>y!==r&&y.zone==='ATT'&&has(y,'sponda'));if(y)o.push(['attacco',r,y])}
+  return o;
+}
+/* Una combo riuscita: cronaca e nome a schermo, una volta per turno. */
+let cmbQ=[];
+function combo(s,k,a,b){
+  const sd=S.sides[s],t=S.tn.p+'.'+S.tn.a,c=COMBO[k];sd.cmb=sd.cmb||{};if(sd.cmb[k]===t)return;sd.cmb[k]=t;
+  log(T`${NM[s]}: combo ${c.n}! ${D[a.id].name} e ${D[b.id].name}: ${c.d}.`);
+  if(window.SIM)return;
+  cmbQ.push(c);if(cmbQ.length===1)setTimeout(()=>{const q=cmbQ;cmbQ=[];if(S)annuncio(q.slice(0,2).map(x=>x.n).join(' + '),q.length>1?T('Doppia combo!'):q[0].d,'cmb '+(s==='p'?'me':'cpu'))},0);
+}
 const frOf=id=>{const d=D[id];return d.kind==='A'?SCA[d.parata?'parata':d.react?'react':d.mod?'mod':'az']:d.kind==='P'&&!SCH[id]?SCA.P:SC[SCH[id]||'Neutro']};
 
 /* ---------- stato e statistiche ---------- */
@@ -481,6 +540,7 @@ const kpHas=(sd,a)=>!!sd.keeper&&(D[sd.keeper].ab||[]).includes(a);
 /* Tecnica: passare, saltare l'uomo, tenere palla sotto pressing. */
 function tec(sd,f){
   let t=bT(f)+(f.boost||0)-(f.luna?3:0)-(f.wear||0)-(f.stretta?1:0)+(intesa(sd,f).length?1:0)+umore(sd,f);
+  if(rubata(sd)&&stile(sd,'Contropiede'))t++;
   if(has(f,'palleg'))t+=sd.field.filter(x=>x!==f&&x.zone==='CEN').length;
   if(sd.form==='3-5-2'&&f.zone==='CEN')t++;
   return Math.max(0,t);
@@ -498,6 +558,8 @@ function tir(sd,f){
   let t=bS(f)+(f.boostS||0)-(f.luna?3:0)-(f.stretta?1:0)+umore(sd,f);
   if(sd.form==='4-3-3'&&f.zone==='ATT')t++;
   if(has(f,'sponda')&&sd.field.some(x=>x!==f&&x.zone==='ATT'))t+=2;
+  if(f.zone==='ATT'&&stile(sd,'Fantasisti'))t++;
+  if(rubata(sd)&&stile(sd,'Contropiede'))t++;
   if(has(f,'testa')&&sd.flow==='cross')t+=2;
   if(has(f,'contro')&&sd.stole)t+=2;
   if(has(f,'volo')&&f.ric)t+=2;
@@ -508,7 +570,8 @@ function tir(sd,f){
 }
 function mar(sd,f,press){
   let m=bM(f)-(f.logo||0)+(sd.field.some(x=>x!==f&&x.zone===f.zone&&has(x,'leader'))?1:0);
-  if(press){if(has(f,'pressing'))m+=2;m+=sd.alto}
+  if(press){if(has(f,'pressing'))m+=2;m+=sd.alto;if(stile(sd,'Gegenpressing'))m++}
+  else if(f.zone==='DIF'&&stile(sd,'Catenaccio'))m++;
   if(sd.form==='4-4-2'&&f.zone==='CEN')m++;
   if(sd.form==='5-3-2'&&f.zone==='DIF')m++;
   if(sd.form==='4-3-3'&&f.zone==='ATT')m++;
@@ -607,7 +670,7 @@ function startMatch(c){
 }
 function startTurn(s,first){
   S.turn=s;const sd=S.sides[s];S.tn[s]++;S.hot=null;S.ripresa=null;
-  sd.field.forEach(f=>{f.tapped=false;f.fresh=false;f.boost=0;f.boostS=0;f.rib=false;f.costr=false;f.wear=0;f.mods=[];f.assist=false;f.ric=false;f.allU=false;f.slow=false;f.riagU=false;f.age=(f.age||0)+1;
+  sd.field.forEach(f=>{f.tapped=false;f.fresh=false;f.boost=0;f.boostS=0;f.rib=false;f.costr=false;f.wear=0;f.prB=null;f.mods=[];f.assist=false;f.ric=false;f.allU=false;f.slow=false;f.riagU=false;f.age=(f.age||0)+1;
     if(f.tired){f.tapped=true;f.tired=false}
     f.luna=has(f,'lunatico')&&Math.random()<.5;if(has(f,'lunatico'))log(`${NM[s]}: ${D[f.id].name} ${f.luna?T('oggi non è in giornata (−3 Tecnica e Tiro)'):T('oggi è ispirato')}.`);
     if(has(f,'giovane')&&f.age===3)log(T`${NM[s]}: ${D[f.id].name} è cresciuto: ora Tecnica 4, Marcatura 2, Tiro ${bS(f)}!`)});
@@ -667,6 +730,9 @@ function steal(d,zone,f){
   S.ball={owner:d,zone,h:f&&f.zone===zone?f.u:null};autoHolder();const sd=S.sides[d];sd.stole=true;if(S.turn!==d)sd.ripresa=true;fx('steal');
   const ch=sd.field.find(x=>has(x,'chiama'));if(ch){draw(sd);log(T`${NM[d]}: ${D[ch.id].name} chiama palla, 1 carta pescata.`)}
   if(f&&zone==='ATT'&&has(f,'recupero')){f.boostS=(f.boostS||0)+2;log(T`${NM[d]}: recupero alto di ${D[f.id].name}, +2 Tiro per il resto del turno.`)}
+  if(f&&(has(f,'pressing')||has(f,'recupero'))){
+    const r=sd.field.find(y=>y!==f&&(has(y,'allungo')&&!y.allU||S.turn===d&&has(y,'contro')));if(r)combo(d,'riparti',f,r);
+    if(ch&&ch!==f)combo(d,'caccia',f,ch)}
 }
 function goal(s){
   const sd=S.sides[s],od=S.sides[other(s)];sd.goals++;
@@ -701,7 +767,7 @@ const RED_P=.25,INJ_P=.1;
 function sendOff(sd,f,why){
   sd.field=sd.field.filter(x=>x!==f);
   if(sd.side==='p'&&S.ctx==='car')(sd.out=sd.out||[]).push({id:f.id,why});
-  autoHolder();
+  stiliAgg(sd);autoHolder();
 }
 function red(sd,f){sendOff(sd,f,'sq');log(T`${NM[sd.side]}: fallo da ultimo uomo, rosso diretto per ${D[f.id].name}!`);banner(T('Rosso diretto!'),'red')}
 function maybeInjure(sd,f){
@@ -767,7 +833,7 @@ async function defend(d,type,t,zone,af,o={}){
     // Rosso: se la scivolata prende la palla l'arbitro fischia fallo e la palla resta a chi attacca; se non la prende, si gioca il vantaggio.
     if(rosso&&okI){log(T`${NM[d]}: ${who} entra in scivolata su ${att}, ma l'arbitro fischia fallo.`);red(sd,rf);return'fouled'}
     if(okI){{const pl=ch.fs.length>1,vb=shot?(pl?T('murano il tiro'):T('mura il tiro')):o.carry?(pl?T`fermano ${att}`:T`ferma ${att}`):(pl?T('intercettano'):T('intercetta'));
-      log(T`${NM[d]}: ${who} ${ch.sciv||ab?T('in scivolata')+' ':''}${vb} (${ch.m} contro ${t}) e ${pl?T('rubano palla!'):T('ruba palla!')}`)}steal(d,ch.fs[0].zone,ch.fs[0]);if(ch.sciv||ab)maybeInjure(ad,af);
+      log(T`${NM[d]}: ${who} ${ch.sciv||ab?T('in scivolata')+' ':''}${vb} (${ch.m} contro ${t}) e ${pl?T('rubano palla!'):T('ruba palla!')}`)}{const g=ch.fs.find(f=>inC(f.id,COMBO.guida.b)),q=g&&sd.field.find(y=>y!==g&&y.zone===g.zone&&has(y,'leader'));steal(d,ch.fs[0].zone,ch.fs[0]);if(q)combo(d,'guida',q,g)}if(ch.sciv||ab)maybeInjure(ad,af);
       // Logoramento: chi mura un tiro perde 1 Marcatura fino all'intervallo (nel secondo tempo fino alla fine). Insistendo, prima o poi si passa.
       if(shot){const lg=ch.fs.filter(f=>sd.field.includes(f));lg.forEach(f=>{f.logo=(f.logo||0)+1;if(d==='p')perf(f.id,T('ha murato un tiro'))});if(lg.length)log(T`${NM[d]}: ${lg.map(f=>D[f.id].name).join(T(' e '))} ${lg.length>1?T('sono stanchi'):T('è stanco')}: −1 Marcatura ${S.ht?T('fino alla fine'):T("fino all'intervallo")}.`)}
       return'stolen'}
@@ -791,7 +857,7 @@ async function pass(s,f,x,o={}){
   if(x.kind==='unodue')return onetwo(s,f,x.r,passVal(s,f,x));
   const sd=S.sides[s],d=other(s),from=f.zone,r=x.r,fwd=x.kind!=='corto';
   const velo=takeModF(f,'velo'),cg=takeModF(f,'cambiogioco'),vert=takeModF(f,'verticale'),tri=takeModF(f,'triangolo'),flow=o.flow||flowOf(f,x),t=passVal(s,f,x)+(vert?2:0);
-  let stay=(x.kind==='corto'&&has(f,'prima'))||tri;
+  let stay=(x.kind==='corto'&&(has(f,'prima')||stile(sd,'Tiki-taka')))||tri;const cmb=comboDi(sd,f,x,flow);
   if(has(f,'imposta')&&from==='DIF'&&!f.costr){f.costr=true;stay=true}
   if(!stay)f.tapped=true;if(has(f,'fiatocorto'))f.tired=true;S.hot=f.u;
   if(x.tacco)f.tacco=true;
@@ -806,6 +872,7 @@ async function pass(s,f,x,o={}){
   if(has(r,'specchia'))r.slow=true;
   if(has(f,'regista')&&fwd){const q=sd.field.find(y=>y!==f&&y!==r&&y.tapped&&!y.tired);if(q){q.tapped=false;log(T`${NM[s]}: Regista, ${D[q.id].name} si raddrizza.`)}}
   log(T`${NM[s]}: ${D[r.id].name} riceve in ${ZN[r.zone]}.`);
+  for(const [k,a,b] of cmb)combo(s,k,a,b);
 }
 async function onetwo(s,f,r,t){
   const d=other(s),to=nxt(f.zone),velo=takeModF(f,'velo'),cg=takeModF(f,'cambiogioco');if(takeModF(f,'verticale'))t+=2;
@@ -918,12 +985,13 @@ async function press(s,f,tg){
     }
   }
   if(tg)await duel(T('Pressing'),{fs:[f],side:s,name:D[f.id].name,val:m,lab:gg?'Gegenpressing':T('Marcatura')},{fs:[tg],side:d,name:D[tg.id].name,val:need,lab:tg.tapped?T('Tecnica'):T('Tecnica +2')},m>need,m>need?T('Palla rubata!'):T('Contrasto: −1 Tecnica'),(m>need)===(s==='p'));
-  if(!tg||m>need){log(T`${NM[s]}: ${D[f.id].name} ${gg?T('fa gegenpressing e '):''}pressa${tg?` ${D[tg.id].name}`:''} (${m} contro ${need}), ruba palla e resta pronto a ripartire!`);steal(s,f.zone,f);if(tg)maybeInjure(od,tg);return}
+  if(!tg||m>need){log(T`${NM[s]}: ${D[f.id].name} ${gg?T('fa gegenpressing e '):''}pressa${tg?` ${D[tg.id].name}`:''} (${m} contro ${need}), ruba palla e resta pronto a ripartire!`);steal(s,f.zone,f);{const q=tg&&tg.prB!==f.u&&has(f,'pressing')&&sd.field.find(y=>y.u===tg.prB);if(q)combo(s,'coppia',q,f)}if(tg)maybeInjure(od,tg);return}
   if(ag)log(T`${NM[s]}: Aggressione, ${D[f.id].name} resta in piedi.`);
   else if(has(f,'riaggr')&&!f.riagU){f.riagU=true;log(T`${NM[s]}: riaggressione, ${D[f.id].name} resta in piedi.`)}
   else f.tapped=true;
-  tg.wear=(tg.wear||0)+1;const was=tg.tapped;tg.tapped=true;
+  tg.wear=(tg.wear||0)+1;const was=tg.tapped;tg.tapped=true;if(has(f,'pressing')||has(f,'riaggr'))tg.prB=f.u;
   log(T`${NM[s]}: ${D[f.id].name} pressa ${D[tg.id].name} (${m} contro ${need}): non ruba palla, ma il contrasto ${was?'':T('lo costringe a girarsi e ')}gli toglie 1 Tecnica. Ora basta superare ${pressNeed(od,tg)}.`);
+  if(tg.zone==='CEN'){const q=od.field.find(y=>y!==tg&&y.zone==='CEN'&&(has(tg,'possesso')&&has(y,'palleg')||has(tg,'palleg')&&has(y,'possesso')));if(q)combo(d,'torello',tg,q)}
   if(has(tg,'furbizia')){log(T`${NM[d]}: ${D[tg.id].name} se la fa fischiare: furbizia.`);yellow(sd,f)}
   maybeInjure(od,tg);
 }
@@ -932,6 +1000,7 @@ function playG(s,c,z){
   // Zona Cesarini: nell'ultimo turno di una squadra chi entra gioca subito.
   const ces=S.tn[s]>=8,nf={u:c.u,id:c.id,zone:z,tapped:false,fresh:!ces,boost:0,age:0,mods:[],lv:c.lv||0,fo:c.fo||0};sd.field.push(nf);fx('card');
   log(T`${NM[s]}: schiera ${d.name} in ${ZN[z]}${ces?T(' (Zona Cesarini: gioca subito)'):''}.`);
+  stiliAgg(sd);
   if(has(nf,'spogliatoio')){sd.fiato++;log(T`${NM[s]}: ${d.name} carica lo spogliatoio, +1 Fiato.`)}
   if(S.ball.owner===s&&S.ball.zone===z&&!getH()){S.ball.h=nf.u;log(T`${NM[s]}: ${d.name} prende la palla.`)}
 }
@@ -957,6 +1026,7 @@ async function doCambio(s,cc,out,inc){
   const z=d.zones.includes(out.zone)?out.zone:d.zones[0];sd.field=sd.field.filter(x=>x!==out);
   const nf={u:inc.u,id:inc.id,zone:z,tapped:false,fresh:false,boost:has({id:inc.id},'dodicesimo')?2:0,boostS:has({id:inc.id},'dodicesimo')?2:0,age:0,mods:[],lv:inc.lv||0,fo:inc.fo||0};sd.field.push(nf);
   log(T`${NM[s]}: Cambio! Esce ${D[out.id].name}, entra ${d.name} in ${ZN[z]}${nf.boost?T(' (+2 Tecnica e Tiro, ha voglia di spaccare il mondo)'):''}.`);
+  stiliAgg(sd);
   if(has(nf,'spogliatoio')){sd.fiato++;log(T`${NM[s]}: ${d.name} carica lo spogliatoio, +1 Fiato.`)}
   if(S.ball.owner===s&&S.ball.h===out.u)S.ball.h=z===S.ball.zone?nf.u:null;autoHolder();
 }
@@ -1008,11 +1078,11 @@ function aiMoves(me,h){
       if(!(ready&&fwdOK(x.r))||x.r.held===S.tn[me])return null;
       if(h.zone==='ATT'){if(tiroOK(x.r,true)<0||tiroOK(h)>=0)return null}else if(!avanza(x.r))return null;
     }
-    const mira=x.to==='ATT'&&ready?voto(inAtt(recv,true)):0;
+    const mira=x.to==='ATT'&&ready?voto(inAtt(recv,true)+(recv!==h&&has(h,'rifin')?1:0)):0;
     return{sc:prog*10+(ready?8:-2)+(x.to==='ATT'&&ready?12:0)+(safe?ago?-6:6:-20-5*(risk-t))-cost*2-(velo?3:0)-(vert?2:0)+(x.tacco?-1:0)+(flow==='cross'&&has(recv,'testa')?3:0)+(ready&&corre(recv)?6:0)+mira,velo,vert};
   };
-  const add=(e,go,pas)=>{if(e)out.push({sc:e.sc,pas,go:async()=>{if(e.velo)await playModF(me,veloC,h);if(e.vert&&sd.hand.includes(vertC))await playModF(me,vertC,h);if(e.velo&&!hasModF(h,'velo')||e.vert&&!hasModF(h,'verticale'))return;await go()}})};
-  if(!(h.slow&&has(h,'specchia')))for(const x of passOpts(me,h))add(evalPass(x,0),()=>pass(me,h,x),x.kind!=='unodue');
+  const add=(e,go,pas,corto)=>{if(e)out.push({sc:e.sc,pas,corto,go:async()=>{if(e.velo)await playModF(me,veloC,h);if(e.vert&&sd.hand.includes(vertC))await playModF(me,vertC,h);if(e.velo&&!hasModF(h,'velo')||e.vert&&!hasModF(h,'verticale'))return;await go()}})};
+  if(!(h.slow&&has(h,'specchia')))for(const x of passOpts(me,h))add(evalPass(x,0),()=>pass(me,h,x),x.kind!=='unodue',x.kind==='corto');
   if(canCarry(me,h)){const to=nxt(h.zone),t=tec(sd,h),risk=riskOf(me,h,opp(h.zone),{noInt:vola(me,h)});out.push({sc:12+(to==='ATT'?12:0)+(t>=risk?6:-20-5*(risk-t)),go:()=>carry(me,h)})}
   const atk=sd.field.filter(y=>y.zone==='ATT'),simple=has(h,'semplice');
   // Inserimento e Sovrapposizione: chi ha la palla la porta avanti senza che nessuno possa fermarlo.
@@ -1038,6 +1108,12 @@ function aiMoves(me,h){
   }
   return out.sort((a,b)=>b.sc-a.sc);
 }
+/* Quanto un giocatore si lega a chi è già in campo: la CPU lo preferisce se accende uno stile o completa una combo. */
+function affiata(sd,id){
+  if(difOf(sd.side)==='facile')return 0;
+  const k=SCH[id],n=k?sd.field.filter(f=>SCH[f.id]===k).length:0;
+  return(n===STILE_N-1?1.2:n===1?.3:0)+(legami(id).some(l=>sd.field.some(f=>l.va(f.id)))?.5:0);
+}
 async function sovrapponi(me,h){if(await play(me,S.sides[me].hand.find(c=>c.id==='sovrapA'),2)){h.zone=nxt(h.zone);h.tapped=false;h.fresh=false;S.ball={owner:me,zone:h.zone,h:h.u};log(T`${NM[me]}: Sovrapposizione, ${D[h.id].name} sale in ${ZN[h.zone]} con la palla.`)}}
 async function runAI(me='a'){
   const S0=S;// se nel frattempo parte un'altra partita, questa CPU si ferma
@@ -1060,7 +1136,7 @@ async function runAI(me='a'){
   if(sd.hand.length<=4)await aiQuick('lavagna',1,()=>{draw(sd,2);log(T`${NM[me]}: Lavagna tattica, 2 carte pescate.`)});
   if(beh())await aiQuick('motivazione',1,()=>{draw(sd,2);sd.fiato++;log(T`${NM[me]}: Discorso nello spogliatoio, 2 carte e +1 Fiato.`)});
   for(let k=0;k<5;k++){
-    const ris=sd.field.length>=RIS_CAMPO?scorta(sd):0,c=sd.hand.filter(c=>D[c.id].kind==='G'&&D[c.id].cost<=sd.fiato-ris&&D[c.id].zones.some(z=>!zoneFull(sd,z))).sort((x,y)=>D[y.id].cost-D[x.id].cost)[0];
+    const ris=sd.field.length>=RIS_CAMPO?scorta(sd):0,c=sd.hand.filter(c=>D[c.id].kind==='G'&&D[c.id].cost<=sd.fiato-ris&&D[c.id].zones.some(z=>!zoneFull(sd,z))).sort((x,y)=>D[y.id].cost+affiata(sd,y.id)-D[x.id].cost-affiata(sd,x.id))[0];
     if(!c)break;
     const cnt=z=>sd.field.filter(f=>f.zone===z).length;
     const want=z=>{let v=-cnt(z)*2;if(S.ball.owner===me){if(z===S.ball.zone&&!getH())v+=6;if(z===nxt(S.ball.zone))v+=3}if(z==='ATT')v+=D[c.id].tir>=4?2:D[c.id].tir>=3?1:-1;return v};
@@ -1094,7 +1170,7 @@ async function runAI(me='a'){
         const best=aiMoves(me,h)[0];
         if(best&&best.sc>0){
           // Triangolo: chi passa resta in piedi. Serve a chi poi può ancora marcare.
-          if(best.pas&&hc('triangolo')&&sd.fiato>scorta(sd)&&!has(h,'prima')&&mar(sd,h)>=3&&!hasModF(h,'triangolo'))await playModF(me,hc('triangolo'),h);
+          if(best.pas&&hc('triangolo')&&sd.fiato>scorta(sd)&&!has(h,'prima')&&!(best.corto&&stile(sd,'Tiki-taka'))&&mar(sd,h)>=3&&!hasModF(h,'triangolo'))await playModF(me,hc('triangolo'),h);
           await best.go();render();continue}
       }
       // Palla a uno girato: la Sovrapposizione lo raddrizza e lo porta avanti.
@@ -1366,7 +1442,7 @@ const DIVS=[
 ];
 const SCHOOLS=['Contropiede','Gegenpressing','Catenaccio','Tiki-taka','Fantasisti'];
 const FORM_OF={Contropiede:'4-3-3',Gegenpressing:'4-4-2',Catenaccio:'5-3-2','Tiki-taka':'3-5-2',Fantasisti:'3-5-2'};
-const STARTER=[['gatto',1],['lampo',2],['saetta',2],['treno',2],['morsa',2],['sergente',1],['tenaglia',1],['muraglia',2],['catena',1],['geometra',2],['velluto',1],['panchina',1],['pupo',1],['uscita',2],['reni',1],['lancio',1],['gegen',1],['falloT',1],['protezione',1]];
+const STARTER=[['gatto',1],['lampo',2],['saetta',1],['tuono',1],['treno',2],['morsa',2],['sergente',1],['tenaglia',1],['muraglia',2],['catena',1],['geometra',1],['graffio',1],['velluto',1],['panchina',1],['pupo',1],['uscita',2],['reni',1],['lancio',1],['gegen',1],['falloT',1],['protezione',1]];
 const PACKS=LD('PACKS',{
  base:{name:'Bustina Classica',short:'Classica',price:150,art:'saetta',c:['#fbdccd','#f4c6b2'],lt:1,text:'5 carte da tutta la collezione: 4 comuni e 1 rara, a volte epica.',say:'La classica: costa poco e ogni tanto esce la sorpresa.'},
  Contropiede:{name:'Bustina Contropiede',school:'Contropiede',price:200,art:'fulmine',c:['#f2571a','#cf4308'],say:'Gente che corre: rubi palla e sei già in porta.'},
@@ -1461,7 +1537,7 @@ function carCardSheet(v){
     else if(canTrain(v))btns.push({label:T`Allena: +1 ${st} per sempre, +1 ingaggio (usa 2 doppioni)`,cls:'good',fn:()=>{carTrain(v);fx('goal','p');carRender();setTimeout(()=>carCardSheet(v),30)}});
     else p+=`<p class="now">${T`Con 3 copie puoi allenarlo: 2 doppioni diventano +1 ${st} per sempre (e +1 ingaggio). Ne hai ${own}.`}</p>`}
   btns.push({label:T('Chiudi'),cls:'ghost',fn:()=>{}});
-  openSheet(d.name,fullCard(v,null,null,lv,fo)+p,btns);
+  openSheet(d.name,fullCard(v,null,null,lv,fo)+p+amiciHTML(v,Object.keys(CAR.coll).filter(x=>CAR.coll[x]>0),new Set(deckList().map(x=>x[0])),{nota:T('già nel mazzo'),cerca:true}),btns);
 }
 function deckList(){return Object.entries(CAR.deck).filter(([,n])=>n>0)}
 /* Chi si è fatto male o è stato espulso nell'ultima partita la salta: si toglie una copia per ognuno, il resto del mazzo gioca. */
@@ -1677,14 +1753,24 @@ function bestXI(){
   return{...xi,lim,P:kp?[kp[0]]:[]};
 }
 function xiHTML(){
-  const x=bestXI(),tk=id=>`<button class="xp${RO.sel===id?' sel':''}" style="--c:${frOf(id)}" data-car="dsel:${id}" aria-label="${esc(D[id].name)}"><span class="fa" data-a="${id}" data-k="x${id}"></span>${foOf(id)?foTag(foOf(id)):''}${(CAR.out||[]).some(o=>o.id===id)?'<i class="xo">✚</i>':''}<em>${esc(shortN(id))}</em></button>`;
+  const x=bestXI(),tk=id=>`<button class="xp${RO.sel===id?' sel':''}" style="--c:${frOf(id)}" data-car="dsel:${id}" aria-label="${esc(D[id].name)}"><span class="fa" data-a="${id}" data-k="x${id}"></span>${foOf(id)?foTag(foOf(id)):''}${(CAR.out||[]).some(o=>o.id===id)?'<i class="xo">✚</i>':''}${RO.ami&&RO.ami.has(id)?`<i class="ami">${IC.combo}</i>`:''}<em>${esc(shortN(id))}</em></button>`;
   const vuoto=z=>`<button class="xp no" data-car="dz:${z}" aria-label="${T`Cerca in ${ROG[z]}`}"><span class="fa">+</span><em>${z==='P'?T('POR'):ZA[z]}</em></button>`;
   return`<div class="xi">${['ATT','CEN','DIF'].map(z=>`<div>${x[z].map(tk).join('')}${Array.from({length:x.lim[z]-x[z].length},()=>vuoto(z)).join('')}</div>`).join('')}<div>${x.P.length?tk(x.P[0]):vuoto('P')}</div></div>`;
+}
+/* Combo già pronte nel mazzo e quelle a cui manca una sola carta che hai già. */
+function comboRosa(){
+  const dk=deckList().map(x=>x[0]).filter(isPl),own=Object.keys(CAR.coll).filter(x=>D[x]&&CAR.coll[x]>0&&isPl(x)&&!dk.includes(x)),si=[],quasi=[],nm=l=>l.slice(0,3).map(x=>esc(shortN(x))).join(', ')+(l.length>3?` +${l.length-3}`:'');
+  for(const c of Object.values(COMBO)){
+    const A=dk.filter(x=>inC(x,c.a)),B=dk.filter(x=>inC(x,c.b));
+    if(A.some(a=>B.some(b=>a!==b))){const u=B.every(b=>A.includes(b));si.push(`<li><b>${esc(c.n)}</b><span>${u?nm(A):nm(A)+' + '+nm(B.filter(b=>A.length>1||b!==A[0]))}</span><small>${esc(Cap(c.d))}.</small></li>`)}
+    else if(A.length||B.length){const y=own.filter(x=>A.length&&inC(x,c.b)||B.length&&inC(x,c.a)).sort((a,b)=>valOf(b)-valOf(a))[0];if(y)quasi.push(`<button data-car="dsel:${y}"><b>${esc(shortN(y))}</b><small>${T`${esc(c.n)} con ${esc(shortN((A.length&&inC(y,c.b)?A:B)[0]))}`}</small></button>`)}
+  }
+  return`<h3 class="sec">${T('Combo nel mazzo')} <small>${T`${si.length} su ${Object.keys(COMBO).length}`}</small></h3>${si.length?`<ul class="cmbl">${si.join('')}</ul>`:`<p class="note">${T('Ancora nessuna: tocca un giocatore per vedere con chi si trova bene.')}</p>`}${quasi.length?`<p class="note">${T('Ti basta una carta che hai già:')}</p><div class="quasi">${quasi.slice(0,4).join('')}</div>`:''}`;
 }
 function figu(id,coll){
   const d=D[id],g=d.kind==='G',up=lvOf(id)+foOf(id),fo=foOf(id),inD=CAR.deck[id]||0,own=CAR.coll[id]||0,out=(CAR.out||[]).find(x=>x.id===id),nw=coll&&(CAR.fresh||[]).includes(id),n=nmOf(id);
   const bd=coll?(inD?`<i class="fq in">✓${inD>1?inD:''}</i>`:own>1?`<i class="fq">×${own}</i>`:''):inD>1?`<i class="fq">×${inD}</i>`:'';
-  return`<button class="fg k${d.kind} r${rarOf(id)}${coll&&inD?' in':''}${RO.sel===id?' sel':''}" style="--fr:${frOf(id)}" data-car="dsel:${id}" aria-pressed="${RO.sel===id}" aria-label="${T`${esc(d.name)}, costo ${d.cost}, ${inD} nel mazzo su ${own}`}"><span class="fa" data-a="${id}" data-k="${id}"></span><i class="fc">${d.cost}</i>${bd}${out?`<span class="fx">${out.why==='inf'?T('Infortunato'):T('Squalificato')}</span>`:nw?`<span class="fx nw">${T('Nuova!')}</span>`:''}<span class="fn"${g||d.kind==='P'?kW(n,(fo?7:9)-(innerWidth<350?2:0)):kW(n,12)}>${fo?foTag(fo):''}${esc(n)}</span>${g?`<span class="fs">${val3(d.tec+lvT(id,up),d.mar+lvM(id,up),d.tir+lvS(id,up))}</span>`:d.kind==='P'?`<span class="fs uno">${valPar(id)}</span>`:''}</button>`;
+  return`<button class="fg k${d.kind} r${rarOf(id)}${coll&&inD?' in':''}${RO.sel===id?' sel':''}" style="--fr:${frOf(id)}" data-car="dsel:${id}" aria-pressed="${RO.sel===id}" aria-label="${T`${esc(d.name)}, costo ${d.cost}, ${inD} nel mazzo su ${own}`}"><span class="fa" data-a="${id}" data-k="${id}"></span><i class="fc">${d.cost}</i>${bd}${RO.ami&&RO.ami.has(id)?`<i class="ami">${IC.combo}</i>`:''}${out?`<span class="fx">${out.why==='inf'?T('Infortunato'):T('Squalificato')}</span>`:nw?`<span class="fx nw">${T('Nuova!')}</span>`:''}<span class="fn"${g||d.kind==='P'?kW(n,(fo?7:9)-(innerWidth<350?2:0)):kW(n,12)}>${fo?foTag(fo):''}${esc(n)}</span>${g?`<span class="fs">${val3(d.tec+lvT(id,up),d.mar+lvM(id,up),d.tir+lvS(id,up))}</span>`:d.kind==='P'?`<span class="fs uno">${valPar(id)}</span>`:''}</button>`;
 }
 /* Scambi pronti: chi esce e chi entra restando nelle regole. Dal mazzo si cerca il sostituto, dalla raccolta chi lasciare a casa. */
 function swapList(id,chk){
@@ -1694,16 +1780,26 @@ function swapList(id,chk){
   if(inD&&(RO.v==='mazzo'||inD>=maxOf(id)))return Object.keys(CAR.coll).filter(x=>CAR.coll[x]>0&&same(x)&&(CAR.deck[x]||0)<maxOf(x)&&ok(id,x)).sort((a,b)=>valOf(b)-valOf(a)).slice(0,4).map(x=>[id,x]);
   return deckList().map(x=>x[0]).filter(x=>same(x)&&ok(x,id)).sort((a,b)=>valOf(a)-valOf(b)).slice(0,4).map(x=>[x,id]);
 }
+/* Una riga nel pannello della Rosa: con chi si trova bene, prima chi è già nel mazzo. */
+function amiRiga(id){
+  if(!isPl(id))return'';const l=legami(id),k=SCH[id];
+  if(!l.length)return k?`<p class="dami" style="--c:${SC[k]}">${IC.combo}<span>${T`Stile <b>${k}</b>: con ${STILE_N} in campo, ${esc(STILI[k])}.`}</span></p>`:'';
+  const v=[...(RO.ami||[])].sort((a,b)=>!!CAR.deck[b]-!!CAR.deck[a]||valOf(b)-valOf(a)),nd=v.filter(x=>CAR.deck[x]).length,q=nd?v.slice(0,Math.min(3,nd)):v.slice(0,3),al=v.length-q.length;
+  if(!v.length){const c=Object.keys(D).filter(x=>isPl(x)&&l[0].va(x)).sort((a,b)=>'CRE'.indexOf(rarOf(a))-'CRE'.indexOf(rarOf(b))).slice(0,2);return`<p class="dami">${IC.combo}<span>${T`Per <b>${esc(l[0].c.n)}</b> ti serve ${c.map(x=>esc(shortN(x))).join(T(' o '))}.`}</span></p>`}
+  const no=q.map(x=>`<b>${esc(shortN(x))}</b>`).join(', '),cn=[...new Set(l.filter(y=>q.some(x=>y.va(x))).map(y=>y.c.n))].slice(0,2).map(esc).join(', ');
+  return`<p class="dami">${IC.combo}<span>${T`Si trova bene con ${no}${al>0?T` e altri ${al}`:''}`} · ${cn}</span></p>`;
+}
 function trayHTML(chk){
   const id=RO.sel;if(!id||!D[id]||!(CAR.coll[id]>0))return'';
   const d=D[id],g=d.kind==='G',inD=CAR.deck[id]||0,max=maxOf(id),why=addWhy(id,chk),lv=lvOf(id),sw=swapList(id,chk),esce=sw.length&&sw[0][0]===id;
   const inf=[g?d.zones.map(z=>ZS[z]).join(' + '):d.kind==='P'?T('Portiere'):d.parata?T('Parata!'):d.react?T('Reazione'):T('Azione'),SCH[id],RARN[rarOf(id)],d.kind==='A'?'':T`Ingaggio ${salOf(id)}`].filter(Boolean).join(' · ');
   return`<div class="dtray" id="dtray"><div class="ab-h"><div><b>${lv?`<i class="lvs">${'★'.repeat(lv)}</i> `:''}${esc(d.name)}</b><small>${esc(inf)}</small>${(d.ab||[]).length?`<small class="dab">${d.ab.map(a=>esc(ABIL[a].n)).join(' · ')}</small>`:d.kind==='A'?`<small class="dab">${esc(d.text)}</small>`:''}</div><button class="ab-x" data-car="dsel:" aria-label="${T`Chiudi`}">✕</button></div>
   <div class="dt-a">${d.kind==='P'?`<button class="dput" data-car="add:${id}" ${inD||why?'disabled':''}>${inD?T('✓ È lui il portiere'):T('Metti in porta')}</button>`:`<div class="dstep"><button data-car="rem:${id}" aria-label="${T`Togli ${esc(d.name)}`}" ${inD?'':'disabled'}>−</button><span>${T`<b>${inD}</b><small>su ${max} nel mazzo</small>`}</span><button class="plus" data-car="add:${id}" aria-label="${T`Aggiungi ${esc(d.name)}`}" ${inD<max&&!why?'':'disabled'}>+</button></div>`}<button class="dinfo" data-car="card:${id}">${T('Scheda')}${canTrain(id)?' ★':''}</button></div>
-  ${why?`<p class="dwhy">${esc(why)}</p>`:''}${sw.length?`<div class="dsw"><small><span>${esce?T('Oppure cambialo con'):T('Mettilo al posto di')}</span>${g?`<span>${T('± ingaggi')}</span>`:''}</small><div>${sw.map(([a,b])=>{const x=esce?b:a,up=lvOf(x)+foOf(x),dl=salOf(b)-salOf(a);return`<button data-car="swap:${a}>${b}" aria-label="${T`Fuori ${esc(D[a].name)}, dentro ${esc(D[b].name)}`}"><span class="fa" data-a="${x}" data-k="s${x}"></span><em>${esc(nmOf(x))}</em><small>${isPl(x)?`T${D[x].tec+lvT(x,up)} M${D[x].mar+lvM(x,up)} ${IC.mira}${D[x].tir+lvS(x,up)}`:D[x].kind==='P'?`${IC.glove}${D[x].par}`:T`costo ${D[x].cost}`}</small>${dl?`<i class="${dl>0?'su':'giu'}">${dl>0?'+':'−'}${Math.abs(dl)}</i>`:''}</button>`}).join('')}</div></div>`:''}</div>`;
+  ${amiRiga(id)}${why?`<p class="dwhy">${esc(why)}</p>`:''}${sw.length?`<div class="dsw"><small><span>${esce?T('Oppure cambialo con'):T('Mettilo al posto di')}</span>${g?`<span>${T('± ingaggi')}</span>`:''}</small><div>${sw.map(([a,b])=>{const x=esce?b:a,up=lvOf(x)+foOf(x),dl=salOf(b)-salOf(a);return`<button data-car="swap:${a}>${b}" aria-label="${T`Fuori ${esc(D[a].name)}, dentro ${esc(D[b].name)}`}"><span class="fa" data-a="${x}" data-k="s${x}"></span><em>${esc(nmOf(x))}</em><small>${isPl(x)?`T${D[x].tec+lvT(x,up)} M${D[x].mar+lvM(x,up)} ${IC.mira}${D[x].tir+lvS(x,up)}`:D[x].kind==='P'?`${IC.glove}${D[x].par}`:T`costo ${D[x].cost}`}</small>${dl?`<i class="${dl>0?'su':'giu'}">${dl>0?'+':'−'}${Math.abs(dl)}</i>`:''}</button>`}).join('')}</div></div>`:''}</div>`;
 }
 function rosaHTML(chk){
-  const pc=x=>Math.max(0,Math.min(1,x)),ids=Object.keys(CAR.coll).filter(id=>D[id]&&CAR.coll[id]>0),mz=RO.v==='mazzo';
+  const pc=x=>Math.max(0,Math.min(1,x)),ids=Object.keys(CAR.coll).filter(id=>D[id]&&CAR.coll[id]>0),mz=RO.v==='mazzo',lg=RO.sel&&D[RO.sel]&&isPl(RO.sel)?legami(RO.sel):[];
+  RO.ami=new Set(ids.filter(x=>isPl(x)&&lg.some(l=>l.va(x))));
   const gau=(n,v,mn,mx,bad,wr)=>`<div class="gau${bad?' bad':wr?' warnm':''}" style="--p:${pc(v/mx)};--m:${mn/mx}"><small>${n}</small><b>${v}<em>/${mx}</em></b><i${mn?' class="mn"':''}></i></div>`;
   let h=`<div class="dstick"><div class="dtabs" role="tablist"><button role="tab" aria-selected="${mz}" data-car="dv:mazzo">${T('Il mio mazzo')} <i class="${chk.errs.length?'ko':'ok'}">${chk.errs.length?'!':'✓'}</i></button><button role="tab" aria-selected="${!mz}" data-car="dv:coll">${T`Tutte le carte <b>${ids.length}</b>`}</button></div>
   <div class="gaus">${gau(T('Carte'),chk.n,MZ.min,MZ.max,chk.n<MZ.min||chk.n>MZ.max)}${gau(T('Giocatori'),chk.pl,MZ.plMin,MZ.plMax,chk.pl<MZ.plMin||chk.pl>MZ.plMax)}${gau(T('Parate'),chk.par,0,MZ.par,chk.par>MZ.par)}${gau(T('Ingaggi'),chk.sal,0,chk.cap,chk.sal>chk.cap,chk.sal>chk.cap-3)}</div>
@@ -1715,7 +1811,8 @@ function rosaHTML(chk){
     for(const z of['P','DIF','CEN','ATT','A']){const l=(by[z]||[]).sort((a,b)=>D[b].cost-D[a].cost||valOf(b)-valOf(a));
       h+=`<h3 class="sec dsec"><span>${ROG[z]} <small>${(by[z]||{}).n||0}</small></span><button data-car="dz:${z}">${z==='P'?T('Cambia'):T('+ Aggiungi')}</button></h3><div class="fgs">${l.map(id=>figu(id,false)).join('')||`<p class="note">${T('Ancora nessuno.')}</p>`}</div>`}
     const n={};for(const [id,k] of deckList())if(isPl(id)&&SCH[id])n[SCH[id]]=(n[SCH[id]]||0)+k;
-    h+=`<h3 class="sec">${T('Scuole nel mazzo')}</h3><div class="tags dsch">${SCHOOLS.filter(x=>n[x]).map(x=>`<span class="tagp" style="--c:${SC[x]}">${esc(x)} ${n[x]}</span>`).join('')}</div><p class="note">${T`Intesa: due giocatori della stessa scuola nello stesso reparto danno +1 Tecnica a chi ha la palla. In campo li unisce una linea dorata.`}</p>`;
+    const sc=SCHOOLS.filter(x=>n[x]).sort((a,b)=>n[b]-n[a]),so=sc.filter(x=>n[x]>=STILE_N),me=sc.filter(x=>n[x]<STILE_N);
+    h+=`<h3 class="sec">${T('Stili nel mazzo')}</h3>${so.length?`<ul class="cmbl">${so.map(x=>`<li style="--c:${SC[x]}"><b><i class="dot"></i>${esc(x)} <em>${n[x]}</em></b><small>${esc(Cap(STILI[x]))}.</small></li>`).join('')}</ul>`:''}${me.length?`<div class="tags dsch">${me.map(x=>`<span class="tagp" style="--c:${SC[x]}">${esc(x)} ${n[x]}</span>`).join('')}</div>`:''}<p class="note">${T`Stile: con ${STILE_N} giocatori della stessa scuola in campo il bonus vale per tutta la squadra. Più ne hai nel mazzo, prima si accende.`}</p><p class="note">${T`Intesa: due giocatori della stessa scuola nello stesso reparto danno +1 Tecnica a chi ha la palla. In campo li unisce una linea dorata.`}</p>${comboRosa()}`;
   }else{
     const fr=new Set(CAR.fresh||[]),sb={costo:(a,b)=>D[b].cost-D[a].cost,tec:(a,b)=>(D[b].tec||0)-(D[a].tec||0),mar:(a,b)=>(D[b].mar||0)-(D[a].mar||0),tir:(a,b)=>(D[b].tir||0)-(D[a].tir||0),nuove:(a,b)=>fr.has(b)-fr.has(a),fuori:(a,b)=>!!CAR.deck[a]-!!CAR.deck[b]}[RO.o];
     const zi=['P','DIF','CEN','ATT','A'],l=ids.filter(id=>(!RO.z||rzOf(id)===RO.z||(isPl(id)&&D[id].zones.includes(RO.z)))&&(!RO.s||SCH[id]===RO.s)).sort((a,b)=>sb(a,b)||zi.indexOf(rzOf(a))-zi.indexOf(rzOf(b))||valOf(b)-valOf(a));
@@ -1731,7 +1828,10 @@ function autoDeck(sch,keep){
   const togli=id=>{if(--dk[id]<=0)delete dk[id]},metti=id=>{dk[id]=n(id)+1},cost=id=>D[id].kind==='P'?D[id].cost:salOf(id);
   const v=id=>valOf(id)+(sch&&SCH[id]===sch?1.6:0),bk=id=>D[id].kind==='P';
   // punteggio dei giocatori: valore più l'intesa (compagni della stessa scuola nello stesso reparto)
-  const sco=()=>{let s=0;const g={};for(const id in dk)if(isPl(id)){s+=v(id)*dk[id]-(dk[id]-1)*.4;if(SCH[id]){const k=rzOf(id)+SCH[id];g[k]=(g[k]||0)+dk[id]}}for(const k in g)s+=(g[k]-1)*.45;return s};
+  // e, un po', le combo possibili (una cifra per combo) e la scuola più numerosa, che accende lo stile
+  const CB=Object.values(COMBO),som=(id,q)=>CB.reduce((o,c,i)=>o|inC(id,c[q])<<i,0),uno=x=>{let n=0;for(;x;x&=x-1)n++;return n};
+  const inf=Object.fromEntries(own.filter(isPl).map(id=>{const c=SCHOOLS.indexOf(SCH[id]);return[id,[v(id),c,c<0?-1:Z.indexOf(rzOf(id))*5+c,som(id,'a'),som(id,'b')]]}));
+  const sco=()=>{let s=0,A=0,B=0,top=0;const g=new Int8Array(15),q=new Int8Array(5);for(const id in dk){const t=inf[id];if(!t)continue;const k=dk[id];s+=t[0]*k-(k-1)*.4;A|=t[3];B|=t[4];if(t[1]>=0){if(g[t[2]])s+=k*.45;else s+=(k-1)*.45;g[t[2]]+=k;if((q[t[1]]+=k)>top)top=q[t[1]]}}return s+Math.min(9,top)*.2+uno(A&B)*.25};
   for(const id of Object.keys(dk))while(n(id)>maxOf(id))togli(id);
   const kps=own.filter(bk).sort((a,b)=>v(b)-v(a));while(tot(bk)>1)togli(Object.keys(dk).filter(bk).sort((a,b)=>v(a)-v(b))[0]);
   if(!tot(bk)&&kps.length)metti(kps.find(id=>cost(id)<=cap*.09)||kps[kps.length-1]);
@@ -1786,7 +1886,7 @@ function rosaClick(a,v,b){
   if(a==='dordine'){openSheet(T('Ordina per'),'',Object.entries(ROO).map(([k,n])=>({label:(RO.o===k?'✓ ':'')+n,cls:RO.o===k?'good':'',fn:()=>{RO.o=k;carRender()}})));return true}
   if(a==='auto'){if(v==='keep')autoFai('',true);else autoSheet();return true}
   if(a==='swap'){const [x,y]=v.split('>');if(!(CAR.deck[x]>0)||(CAR.deck[y]||0)>=maxOf(y))return true;roSalva();CAR.deck[x]--;CAR.deck[y]=(CAR.deck[y]||0)+1;RO.sel=y;carSave();fx('card');carRender();say(T`Fuori ${nmOf(x)}, dentro ${nmOf(y)}.`,roAnnulla);return true}
-  if(a==='dhelp'){openSheet(T('Come si fa il mazzo'),`<ul class="rules"><li>${T('<b>Tocca una figurina</b>: in basso puoi metterne o toglierne una copia, oppure scambiarla al volo con un\'altra dello stesso ruolo.')}</li><li>${T`<b>Quante carte</b>: da ${MZ.min} a ${MZ.max} più il portiere, con ${MZ.plMin}-${MZ.plMax} giocatori e al massimo ${MZ.par} Parate. Di ogni carta 2 copie, delle epiche 1 sola.`}</li><li>${T('<b>Ingaggi</b>: il numero nell\'angolo è il costo in Fiato, e per giocatori e portieri anche l\'ingaggio. La somma non può superare il tetto della serie, quindi non puoi mettere tutti i campioni insieme.')}</li><li>${T('<b>Portiere</b>: ne va uno solo, parte già in porta e non conta nelle carte del mazzo.')}</li><li>${T('<b>Formazione tipo</b>: sono i tuoi migliori undici nel modulo scelto. In partita schieri chi hai in mano.')}</li></ul>`,[{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);return true}
+  if(a==='dhelp'){openSheet(T('Come si fa il mazzo'),`<ul class="rules"><li>${T('<b>Tocca una figurina</b>: in basso puoi metterne o toglierne una copia, oppure scambiarla al volo con un\'altra dello stesso ruolo.')}</li><li>${T`<b>Quante carte</b>: da ${MZ.min} a ${MZ.max} più il portiere, con ${MZ.plMin}-${MZ.plMax} giocatori e al massimo ${MZ.par} Parate. Di ogni carta 2 copie, delle epiche 1 sola.`}</li><li>${T('<b>Ingaggi</b>: il numero nell\'angolo è il costo in Fiato, e per giocatori e portieri anche l\'ingaggio. La somma non può superare il tetto della serie, quindi non puoi mettere tutti i campioni insieme.')}</li><li>${T('<b>Portiere</b>: ne va uno solo, parte già in porta e non conta nelle carte del mazzo.')}</li><li>${T('<b>Formazione tipo</b>: sono i tuoi migliori undici nel modulo scelto. In partita schieri chi hai in mano.')}</li><li>${T`<b>Stili e combo</b>: metti almeno 5 o 6 giocatori della stessa scuola, così è facile averne 3 in campo e accendere il suo stile. Quando tocchi una figurina, chi si trova bene con lei ha una stellina.`}</li></ul>`,[{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);return true}
   return false;
 }
 /* la figurina scelta non deve restare sotto il pannello */
@@ -1884,7 +1984,7 @@ function carClick(b){
   if(a==='sq'){shopQty=Math.max(1,Math.min(10,shopQty+(+v)));carRender();return}
   if(a==='apg'){albPage=+v;carRender();return}
   if(a==='aclaim'){albClaim(v);return}
-  if(a==='amiss'){const d=D[v],r=rarOf(v);openSheet(T`Ti manca: ${d.name}`,`<div style="filter:grayscale(.85) brightness(.85)">${fullCard(v)}</div><p class="now">${T`Figurina ${albPages().find(p=>p.ids.includes(v)).num[v]} · ${RARN[r]}. La trovi soprattutto nella ${PACKS[packOf(v)].name}.`}</p>`,[{label:T('Vai in edicola'),cls:'good',fn:()=>{const k=packOf(v);shopSel=k;shopQty=1;shopSay=T`${d.name}? Prova con la ${PACKS[k].name}, mister.`;carTab='shop';carRender();window.scrollTo(0,0)}},{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);return}
+  if(a==='amiss'){const d=D[v],r=rarOf(v);openSheet(T`Ti manca: ${d.name}`,`<div style="filter:grayscale(.85) brightness(.85)">${fullCard(v)}</div><p class="now">${T`Figurina ${albPages().find(p=>p.ids.includes(v)).num[v]} · ${RARN[r]}. La trovi soprattutto nella ${PACKS[packOf(v)].name}.`}</p>${amiciHTML(v,Object.keys(CAR.coll).filter(x=>CAR.coll[x]>0),new Set(deckList().map(x=>x[0])),{nota:T('già nel mazzo')})}`,[{label:T('Vai in edicola'),cls:'good',fn:()=>{const k=packOf(v);shopSel=k;shopQty=1;shopSay=T`${d.name}? Prova con la ${PACKS[k].name}, mister.`;carTab='shop';carRender();window.scrollTo(0,0)}},{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);return}
   if(a==='play'){if(!carPlay())carRender();return}
   if(a==='buy'){carBuy(v,shopQty);return}
   if(a==='add'){
@@ -2049,6 +2149,12 @@ const TKEY='tcgcalcio_tut_done';
 const TUT={seen:{},hl:null};
 function tutDone(){try{return!!localStorage.getItem(TKEY)}catch(e){return false}}
 function banner(txt,cls){if(window.SIM)return;const b=$('banner');if(!b)return;b.textContent=txt;b.className='on '+(cls||'');clearTimeout(banner.t);banner.t=setTimeout(()=>{b.className=cls||''},String(cls).startsWith('goal')||cls==='red'?1800:1100)}
+/* Annuncio con una riga di spiegazione: stili che si accendono e combo riuscite. */
+function annuncio(t,sub,cls,c){
+  if(window.SIM)return;const b=$('banner');if(!b)return;
+  b.innerHTML=`${esc(t)}<small>${esc(sub)}</small>`;b.style.setProperty('--c',c||'');b.className='on ann '+cls;
+  clearTimeout(banner.t);banner.t=setTimeout(()=>{b.className='ann '+cls},SPD.fast?1300:1900);
+}
 function startTutorial(){TUT.seen={};TUT.hl=null;startMatch({ctx:'tut',pk:'X',pList:[['saetta',1]],pForm:'4-4-2',ak:'X',aList:[['geometra',1]],aForm:'4-4-2',aName:T('Real Allenamento'),first:'p',diff:'facile'})}
 function tutSetup(){
   const mk=id=>({u:uid++,id}),p=S.sides.p,a=S.sides.a;
@@ -2078,6 +2184,7 @@ const TIPS=[
  {k:'goal',when:()=>S.sides.p.goals>0,txt:T("Gooool! Dopo un gol la palla va all'avversario, che riparte da centrocampo: fino al suo turno non puoi pressarlo, quindi usa il Fiato che resta per schierare e prepararti. La sua porta torna a 3 carte."),sel:()=>'#score'},
  {k:'press',when:()=>myTurn()&&S.ball.owner==='a'&&S.sides.p.field.some(f=>canAct(f)&&canPress('p',f)),txt:T("La palla ce l'hanno loro: pressa chi ce l'ha! Tocca il loro giocatore con la palla e poi il tuo che lo pressa. Se la tua Marcatura supera la sua Tecnica gliela rubi; se no, il contrasto lo gira e gli toglie 1 Tecnica."),sel:()=>chipOf(f=>canAct(f)&&canPress('p',f))},
  {k:'intesa',when:()=>myTurn()&&S.sides.p.field.some(f=>intesa(S.sides.p,f).length),txt:T("Vedi la linea dorata? Quei due sono della stessa scuola e giocano nello stesso reparto: hanno intesa, e chi dei due ha la palla ha +1 Tecnica. Quando costruisci il mazzo, tieni vicini i giocatori della stessa scuola."),sel:()=>'#pitch'},
+ {k:'stile',when:()=>myTurn()&&stili(S.sides.p).length>0,txt:T("Tre giocatori della stessa scuola in campo: si è acceso il vostro stile! Il bonus vale per tutta la squadra finché restano in tre. Tocca il suo nome, accanto alla porta, per leggere cosa fa."),sel:()=>'#gbot .stl'},
  {k:'tapped',when:()=>myTurn()&&S.tn.p>=3,txt:T("Occhio: chi passa, tira o pressa resta girato fino al tuo prossimo turno. E chi tiene la palla da girato è facile da pressare."),sel:()=>'#pitch'},
  {k:'abil',when:()=>myTurn()&&S.tn.p>=3,txt:T("Ogni giocatore ha le sue abilità: tieni premuto su un giocatore o su una carta per leggerle. Le giocate tecniche, come il tunnel, le fa solo chi ha abbastanza Tecnica."),sel:()=>'#pitch'},
  {k:'ment',when:()=>myTurn()&&S.tn.p>=4,txt:T("Questa è la Mentalità. Offensiva: +1 Tecnica e Tiro, −1 Marcatura a tutti. Difensiva: il contrario. Puoi cambiarla una volta per turno, e resta anche mentre giocano loro."),sel:()=>'.ment'},
@@ -2212,7 +2319,7 @@ function handSheet(u){
   closeBar();const sd=S.sides.p,c=sd.hand.find(x=>x.u===u);if(!c)return;const btns=cardActs(c);
   btns.push({label:T('Metti in Preparazione (+1 Fiato)'),cls:'',dis:!myTurn()||sd.prepDone,fn:()=>preparaC(c)});
   btns.push({label:T('Chiudi'),cls:'ghost',fn:()=>{}});
-  openSheet(D[c.id].name,fullCard(c.id,null,null,c.lv,c.fo),btns);if(myTurn())render();
+  openSheet(D[c.id].name,fullCard(c.id,null,null,c.lv,c.fo)+amiciHTML(c.id,miei(),inCampo(sd),{nota:T('già in campo')}),btns);if(myTurn())render();
 }
 const passLbl=(x,flow)=>{const n=shortN(x.r.id);return(x.kind==='corto'?T`Passa corto a ${n}`:x.kind==='cross'?T`Cross per ${n}`:x.kind==='lancio'?T`Lancio lungo per ${n}`:x.kind==='inser'?T`${n} si inserisce: palla in Attacco`:x.kind==='unodue'?T`Uno-due con ${n} verso ${ZN[x.to]}`:T`Passa a ${n} in ${ZN[x.to]}${flow==='filtr'?T(' (filtrante)'):''}`)+(x.tacco?T(' di tacco'):'')};
 function fieldActs(f){
@@ -2241,11 +2348,12 @@ function fieldSheet(u,mine){
   let btns=[],note='';
   if(mine&&myTurn())({btns,note}=fieldActs(f));
   btns.push({label:T('Chiudi'),cls:'ghost',fn:()=>{}});
-  openSheet(d.name,`${fullCard(f.id,f,sd)}<p class="now">${T`In ${ZN[f.zone]}${f.tapped?T(' · girato'):''}${f.fresh?T(' · appena schierato'):''}${f.wear?T` · contrasto −${f.wear}`:''}${f.yc?T(' · ammonito'):''}${f.luna?T(' · non è in giornata'):''}${f.fo?' · '+foTxt(f.fo):''}${(()=>{const it=intesa(sd,f);return it.length?T` · intesa con ${it.map(x=>esc(shortN(x.id))).join(T(' e '))}: +1 Tecnica`:''})()}`}</p>${note?`<p><b>${note}</b></p>`:''}`,btns);
+  openSheet(d.name,`${fullCard(f.id,f,sd)}<p class="now">${T`In ${ZN[f.zone]}${f.tapped?T(' · girato'):''}${f.fresh?T(' · appena schierato'):''}${f.wear?T` · contrasto −${f.wear}`:''}${f.yc?T(' · ammonito'):''}${f.luna?T(' · non è in giornata'):''}${f.fo?' · '+foTxt(f.fo):''}${(()=>{const it=intesa(sd,f);return it.length?T` · intesa con ${it.map(x=>esc(shortN(x.id))).join(T(' e '))}: +1 Tecnica`:''})()}${stili(sd).map(k=>T` · stile ${k} acceso`).join('')}`}</p>${note?`<p><b>${note}</b></p>`:''}${amiciHTML(f.id,mine?miei():sd.field.map(x=>x.id),inCampo(sd),{nota:mine?T('già in campo'):'',niente:!mine})}`,btns);
 }
 /* ---------- grafica: icone e illustrazioni generate ---------- */
 const svgI=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
 const IC={
+ combo:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c1.100 5.600 3.900 8.400 9.500 9.500-5.600 1.100-8.400 3.900-9.500 9.500-1.100-5.600-3.900-8.400-9.500-9.500 5.600-1.100 8.400-3.900 9.500-9.500z"/></svg>',
  scudo:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.500 2.800v5.700c0 4.500-3.200 7.700-7.500 9.500-4.300-1.800-7.500-5-7.500-9.500V5.800z"/></svg>',
  pari:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.200h14M5 14.800h14"/></svg>',
  su:'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4.500M5.500 11 12 4.500 18.500 11"/></svg>',
@@ -2285,7 +2393,7 @@ const kW=(t,n)=>kF(t.split(' ').sort((a,b)=>b.length-a.length)[0],n);
 const kF=(t,n)=>t.length>n?` style="--k:${(n/t.length).toFixed(2)}"`:'';
 function handCard(id,u,cls='',lv=0,fo=0){
   const d=D[id],ty=d.kind==='G'?ZS[d.zones[0]]+(d.zones.length>1?' +':''):d.kind==='P'?T('Portiere'):d.parata?T('Parata!'):d.react?T('Reazione'):d.mod?T('Prossima giocata'):T('Azione');
-  return`<button class="hc r${rarOf(id)} ${cls}" style="--fr:${frOf(id)}"${u!=null?` data-h="${u}"`:' tabindex="-1"'} aria-label="${T`${esc(d.name)}, costo ${d.cost} Fiato`}"><span class="fr"><span class="pic">${art(id)}</span><span class="c">${d.cost}</span><span class="n"${kN(d.name)}>${foTag(fo)}${lv?`<i class="lvs">${'★'.repeat(lv)}</i>`:''}${esc(d.name)}</span><span class="ft"><span class="ht">${ty}</span>${d.kind==='G'?`<span class="st">${val3(d.tec+lvT(id,lv+fo),d.mar+lvM(id,lv+fo),d.tir+lvS(id,lv+fo))}</span>`:d.kind==='P'?`<span class="st">${valPar(id)}</span>`:''}</span></span></button>`;
+  return`<button class="hc r${rarOf(id)} ${cls}" style="--fr:${frOf(id)}"${u!=null?` data-h="${u}"`:' tabindex="-1"'} aria-label="${T`${esc(d.name)}, costo ${d.cost} Fiato`}"><span class="fr"><span class="pic">${art(id)}</span><span class="c">${d.cost}</span>${/\bami\b/.test(cls)?`<span class="ami" aria-hidden="true">${IC.combo}</span>`:''}<span class="n"${kN(d.name)}>${foTag(fo)}${lv?`<i class="lvs">${'★'.repeat(lv)}</i>`:''}${esc(d.name)}</span><span class="ft"><span class="ht">${ty}</span>${d.kind==='G'?`<span class="st">${val3(d.tec+lvT(id,lv+fo),d.mar+lvM(id,lv+fo),d.tir+lvS(id,lv+fo))}</span>`:d.kind==='P'?`<span class="st">${valPar(id)}</span>`:''}</span></span></button>`;
 }
 
 /* ---------- suoni (sintetizzati, nessun file) e vibrazione ---------- */
@@ -2335,6 +2443,7 @@ function resumeRender(){
 function resumeMatch(){
   const d=matchLoad();if(!d){resumeRender();return}
   S=d.S;uid=Math.max(d.uid||0,999);NM.a=S.aName||'CPU';S.busy=false;lastQuick=d.quick||null;
+  for(const k of['p','a']){const q=S.sides[k];if(!q.sti)q.sti=stili(q)}// partite salvate prima della 0.6
   if(S.ctx==='tut'){TUT.seen=d.tut||{};TUT.hl=null}
   if(S.ctx==='car')carLoad();
   SEEN.h.clear();SEEN.f.clear();
@@ -2364,6 +2473,8 @@ function rulesSheet(){openSheet(T('Come si gioca'),`<ul class="rules">
   <li>${T`<b>Pressing</b>: pressi chi ha la palla. Se la tua Marcatura supera la sua Tecnica rubi palla e resti pronto. Contro uno non girato ti servono 2 punti in più. Se non basta, il <b>contrasto</b> lo costringe a girarsi e gli toglie 1 Tecnica: pressando in due o tre, prima o poi la palla la prendi.`}</li>
   <li>${T`<b>Tiro</b>: il Tiro di chi calcia sfida prima la Parata del portiere, poi la Marcatura di chi può murare. Se passa si gira una delle 3 carte della porta (le barrette gialle). Con una Parata! il tiro è salvato; se esce un difensore con l'abilità Salva sulla linea è <b>salvataggio sulla linea</b> e la carta va in mano; altrimenti è gol.`}</li>
   <li>${T`<b>Intesa</b>: due giocatori della stessa scuola (Contropiede, Gegenpressing, Catenaccio, Tiki-taka, Fantasisti) nello stesso reparto si trovano a occhi chiusi: chi ha la palla ha +1 Tecnica. In campo li unisce una linea dorata con il +1. Non si somma: anche con tre compagni di scuola resta +1.`}</li>
+  <li>${T`<b>Stile di squadra</b>: con 3 giocatori della stessa scuola in campo, in qualunque reparto, si accende il suo stile e il bonus vale per tutti. Lo vedi accanto alla porta, col colore della scuola.`}</li>
+  <li>${T`<b>Combo</b>: certe abilità si aiutano, per esempio Cross e Colpo di testa. Quando scegli un giocatore, chi si trova bene con lui ha una stellina; quando la combo riesce, il suo nome appare a schermo.`}</li>
   <li>${T`<b>Stato di forma</b> (Carriera): prima di ogni giornata alcuni giocatori sono ▲ in forma (+1 al punto forte, cioè al loro valore più alto) e altri ▼ fuori forma (−1). Chi ha segnato, murato un tiro o salvato sulla linea parte in forma; chi rientra da infortunio o squalifica parte fuori forma. Lo vedi nella schermata della giornata, nella Rosa e sulle carte. Anche le squadre della CPU hanno giocatori in forma e fuori forma.`}</li>
   <li>${T`<b>Logoramento</b>: chi mura un tiro si stanca e perde 1 Marcatura fino all'intervallo (nel secondo tempo fino alla fine). Contro un grande difensore, insistere paga.`}</li>
   <li>${T`<b>Carte giocata</b> (Velo, Tiro a giro, Gegenpressing…) le dai a un tuo giocatore e valgono per la sua prossima azione; Lancio lungo, Filtrante, Cross, Uno-due e Tunnel sono passaggi o dribbling da giocare subito. Le <b>reazioni</b> compaiono da sole nel turno avversario e si pagano col Fiato che non hai speso.`}</li>
@@ -2372,11 +2483,11 @@ function rulesSheet(){openSheet(T('Come si gioca'),`<ul class="rules">
   <li>${T`<b>Il mazzo</b> (Carriera): da 25 a 30 carte più il portiere, con 12-20 giocatori e al massimo 4 Parate. Di ogni carta puoi mettere 2 copie, delle epiche 1 sola. Gli ingaggi dei giocatori non possono superare il tetto della serie. Se non vuoi farlo tu, nella Rosa c'è <b>Ci pensa il Mister</b>.`}</li>
   <li>${T`<b>In Carriera</b> chi si fa male o viene espulso salta solo la partita successiva: lo togliamo noi dal mazzo per quella partita e poi torna.`}</li>
   <li>${T`<b>Allenamento</b> (Carriera): con 3 copie di un giocatore, dalla sua scheda puoi usare 2 doppioni per allenarlo: +1 al suo punto forte, cioè al valore più alto, per sempre, e +1 ingaggio. Al massimo 2 volte per giocatore (★★).`}</li>
-  <li>${T`Se chiudi l'app a metà partita, la ritrovi nel menu con <b>Riprendi la partita</b>.`}</li></ul>`,[{label:T('Abilità dei giocatori'),fn:()=>setTimeout(abilSheet,30)},{label:T('Chiudi'),cls:'ghost',fn:()=>{}}])}
+  <li>${T`Se chiudi l'app a metà partita, la ritrovi nel menu con <b>Riprendi la partita</b>.`}</li></ul>`,[{label:T('Abilità dei giocatori'),fn:()=>setTimeout(abilSheet,30)},{label:T('Stili e combo'),fn:()=>setTimeout(comboSheet,30)},{label:T('Chiudi'),cls:'ghost',fn:()=>{}}])}
 function abilSheet(){openSheet(T('Abilità dei giocatori'),`<p>${T`Ogni giocatore ha da 1 a 3 abilità. Le più difficili richiedono un valore minimo: per questo un mediano di rottura non farà mai un tunnel.`}</p>${Object.entries(FAMN).map(([k,n])=>`<h3 class="sec2">${n}</h3><ul class="rules">${Object.values(ABIL).filter(a=>a.f===k).map(a=>`<li><b>${esc(a.n)}</b>${a.r?T` (${a.r.t?T('Tecnica ')+a.r.t:a.r.s?T('Tiro ')+a.r.s:T('Marcatura ')+a.r.m} o più)`:''}: ${esc(a.d)}</li>`).join('')}</ul>`).join('')}`,[{label:T('Chiudi'),cls:'ghost',fn:()=>{}}])}
 function infoSheet(s){
   const sd=S.sides[s],me=s==='p',F=FORMS[sd.form];
-  openSheet(me?T('La tua squadra'):NM.a,`<dl class="kv">${me?'':`<dt>${T`Difficoltà`}</dt><dd>${DIFN[S.diff||'normale']}</dd>`}<dt>${T`Modulo`}</dt><dd>${T`${esc(F.name)} (max ${F.lim.DIF}-${F.lim.CEN}-${F.lim.ATT}). ${esc(F.text)}`}</dd><dt>${T`Mentalità`}</dt><dd>${MENT[sd.ment]}</dd><dt>${T`Fiato`}</dt><dd>${T`${sd.fiato} su ${sd.prep}${me?(sd.prepDone?T(' · Preparazione già fatta'):T(' · puoi ancora mettere 1 carta in Preparazione')):''}`}</dd><dt>${T`Porta`}</dt><dd>${T`${sd.porta.length} carte coperte`}</dd><dt>${T`Portiere`}</dt><dd>${sd.keeper?`${esc(D[sd.keeper].name)}. ${T`Parata ${D[sd.keeper].par}: ferma da solo i tiri più deboli.`} ${esc(D[sd.keeper].text)}`:T('nessuno')}</dd><dt>${T`In mano`}</dt><dd>${T`${sd.hand.length} carte`}</dd><dt>${T`Mazzo`}</dt><dd>${T`${sd.deck.length} carte`}</dd>${me&&sd.field.some(f=>(f.mods||[]).length)?`<dt>${T`Giocate pronte`}</dt><dd>${sd.field.flatMap(f=>(f.mods||[]).map(m=>esc(D[m].name)+' per '+esc(shortN(f.id)))).join(', ')}</dd>`:''}</dl>`,[{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);
+  openSheet(me?T('La tua squadra'):NM.a,`<dl class="kv">${me?'':`<dt>${T`Difficoltà`}</dt><dd>${DIFN[S.diff||'normale']}</dd>`}<dt>${T`Modulo`}</dt><dd>${T`${esc(F.name)} (max ${F.lim.DIF}-${F.lim.CEN}-${F.lim.ATT}). ${esc(F.text)}`}</dd><dt>${T`Mentalità`}</dt><dd>${MENT[sd.ment]}</dd><dt>${T`Stile`}</dt><dd>${(()=>{const n=contaS(sd),on=stili(sd),q=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];return on.length?on.map(k=>`<b>${esc(k)}</b>: ${esc(STILI[k])}.`).join('<br>'):q?T`Nessuno acceso. ${esc(q)}: ${n[q]} giocatori su ${STILE_N}.`:T`Nessuno acceso: servono ${STILE_N} giocatori della stessa scuola in campo.`})()}</dd><dt>${T`Fiato`}</dt><dd>${T`${sd.fiato} su ${sd.prep}${me?(sd.prepDone?T(' · Preparazione già fatta'):T(' · puoi ancora mettere 1 carta in Preparazione')):''}`}</dd><dt>${T`Porta`}</dt><dd>${T`${sd.porta.length} carte coperte`}</dd><dt>${T`Portiere`}</dt><dd>${sd.keeper?`${esc(D[sd.keeper].name)}. ${T`Parata ${D[sd.keeper].par}: ferma da solo i tiri più deboli.`} ${esc(D[sd.keeper].text)}`:T('nessuno')}</dd><dt>${T`In mano`}</dt><dd>${T`${sd.hand.length} carte`}</dd><dt>${T`Mazzo`}</dt><dd>${T`${sd.deck.length} carte`}</dd>${me&&sd.field.some(f=>(f.mods||[]).length)?`<dt>${T`Giocate pronte`}</dt><dd>${sd.field.flatMap(f=>(f.mods||[]).map(m=>esc(D[m].name)+' per '+esc(shortN(f.id)))).join(', ')}</dd>`:''}</dl>`,[{label:T('Stili e combo'),fn:()=>setTimeout(comboSheet,30)},{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);
 }
 function mentSheet(){
   if(!myTurn())return;const p=S.sides.p,fatta=mentFatta(),o=(k,l)=>({dis:fatta&&p.ment!==k,label:l+(p.ment===k?T(' (attuale)'):''),cls:'opz'+(p.ment===k?' sel':''),ico:`<span class="oico ${k}">${{dif:IC.scudo,eq:IC.pari,off:IC.su}[k]}</span>`,fn:()=>setMent(k)});
@@ -2390,6 +2501,7 @@ function pauseMenu(){
   openSheet(T('Partita in pausa'),`<p>${T`Tu ${p.goals} – ${a.goals} ${esc(NM.a)} · turno ${Math.max(S.tn.p,S.tn.a)}/8 · CPU ${DIFN[S.diff||'normale']}${can?'':T('<br>Puoi abbandonare solo durante il tuo turno.')}`}</p>`,[
     {label:T('Come si gioca'),fn:()=>setTimeout(rulesSheet,30)},
     {label:T('Abilità dei giocatori'),fn:()=>setTimeout(abilSheet,30)},
+    {label:T('Stili e combo'),fn:()=>setTimeout(comboSheet,30)},
     {label:T('Cronaca della partita'),fn:()=>setTimeout(logSheet,30)},
     {label:T`Suoni: ${SND.on?T('accesi'):T('spenti')}`,fn:()=>{toggleSnd();setTimeout(pauseMenu,30)}},
     {label:T('Aspetto: giorno o notte'),fn:()=>setTimeout(temaSheet,30)},
@@ -2479,8 +2591,8 @@ const conPalla=q=>Object.assign(q,{pari:true}),ce=q=>q[0]>q[1]||!!q.pari&&q[0]==
 const vsT=(t,k)=>T` · ${t} contro ${k||T('nessuno')}`;
 /* I due numeri di un passaggio: quanto vale e il miglior intercetto possibile. */
 const quota=(f,x,flow)=>{const z=izOf(f,x,flow),o={flow,noInt:x.tacco||hasModF(f,'velo'),noTop:hasModF(f,'cambiogioco')},t=passVal('p',f,x)+(hasModF(f,'verticale')?2:0),k=riskOf('p',f,z,o);
-  return Object.assign(conPalla([t,k]),{mon:t>=k&&agoDi(S.sides.a,z,f,t,o).length>0})};
-const passBtn=(h,x,at)=>{const flow=flowOf(h,x),q=quota(h,x,flow);return{label:passLbl(x,flow)+vsT(...q)+(q.mon?T(' · poi testa o croce'):''),cls:ce(q)?'good':'',q,at,pas:true,fn:()=>act(()=>pass('p',h,x))}};
+  return Object.assign(conPalla([t,k]),{cmb:(c=>c&&COMBO[c[0]].n)(comboDi(S.sides.p,f,x,flow)[0]),mon:t>=k&&agoDi(S.sides.a,z,f,t,o).length>0})};
+const passBtn=(h,x,at)=>{const flow=flowOf(h,x),q=quota(h,x,flow);return{label:passLbl(x,flow)+vsT(...q)+(q.mon?T(' · poi testa o croce'):'')+(q.cmb?' · '+q.cmb:''),cls:ce(q)?'good':'',q,at,pas:true,fn:()=>act(()=>pass('p',h,x))}};
 function mosse(){
   const sd=S.sides.p;
   if(SEL.k==='ask')return SEL.bar;
@@ -2556,7 +2668,7 @@ function mirino(){
   for(const k of ks){
     const b=TG[k].find(x=>x.q&&ce(x.q))||TG[k][0],es=elsOf(k),md=es[es.length>>1];
     es.forEach(e=>{e.classList.add('tgt');
-      if(b.q&&e===md){const s=document.createElement('b');s.className='tg '+(ce(b.q)?'ok':'ko');s.textContent=b.q[1]?`${b.q[0]}–${b.q[1]}`:'✓';if(b.q.mon){s.classList.add('mon');s.insertAdjacentHTML('beforeend',IC.moneta)}(e.querySelector('.tw')||e).append(s)}
+      if(b.q&&e===md){const s=document.createElement('b');s.className='tg '+(ce(b.q)?'ok':'ko');s.textContent=b.q[1]?`${b.q[0]}–${b.q[1]}`:'✓';if(b.q.mon){s.classList.add('mon');s.insertAdjacentHTML('beforeend',IC.moneta)}if(TG[k].some(x=>x.q&&x.q.cmb&&ce(x.q))){s.classList.add('cmb');s.insertAdjacentHTML('beforeend',IC.combo)}(e.querySelector('.tw')||e).append(s)}
       if(k[0]!=='h')e.setAttribute('aria-label',b.label)});
   }
 }
@@ -2672,6 +2784,44 @@ function diffClick(b){
   const n=b.parentElement.parentElement.querySelector('.dsegd');if(n)n.textContent=DIFD[d];
 }
 
+/* Lo stile agli angoli del campo, ai lati della porta: acceso col colore della scuola; se manca un solo giocatore, i pallini dicono a che punto sei. */
+function stilePill(sd,mio){
+  const on=stili(sd),ui=`data-ui="info-${mio?'p':'a'}"`;
+  if(on.length)return on.slice(0,2).map((k,i)=>`<button class="stl on" ${ui} style="--c:${SC[k]}" aria-label="${T`Stile ${k} acceso`}">${IC.combo}<em>${esc(k)}${i&&on.length>2?' +1':''}</em></button>`).join('');
+  const n=contaS(sd),k=mio&&Object.keys(n).filter(k=>n[k]===STILE_N-1)[0];
+  return k?`<button class="stl" ${ui} style="--c:${SC[k]}" aria-label="${T`Stile ${k}: ${n[k]} giocatori su ${STILE_N}`}"><i></i><i></i><i class="o"></i><em>${esc(k)}</em></button>`:'';
+}
+const Cap=t=>t[0].toUpperCase()+t.slice(1);
+/* «Si trova bene con…»: per ogni combo i compagni che hai; in evidenza (qui) chi è già in campo o nel mazzo. cerca: se non ne hai, dice chi cercare. */
+function amiciHTML(id,pool,qui,o={}){
+  if(!isPl(id))return'';
+  const k=SCH[id],som=x=>D[x].tec+D[x].mar+D[x].tir,nm=(x,c)=>`<i class="${c}">${esc(shortN(x))}</i>`;
+  const r=legami(id).map(l=>{
+    let v=[...new Set(pool)].filter(x=>D[x]&&isPl(x)&&l.va(x)).sort((a,b)=>qui.has(b)-qui.has(a)||som(b)-som(a)),m='';
+    if(!v.length){if(!o.cerca)return'';v=Object.keys(D).filter(x=>isPl(x)&&l.va(x)).sort((a,b)=>'CRE'.indexOf(rarOf(a))-'CRE'.indexOf(rarOf(b))||som(b)-som(a)).slice(0,3);m=`<em>${T('Da trovare')}</em>`}
+    const al=v.length-5;
+    return`<li><b>${esc(l.c.n)}</b><span>${m}${v.slice(0,5).map(x=>nm(x,m?'no':qui.has(x)?'si':'')).join('')}${al>0?`<em>+${al}</em>`:''}</span><small>${esc(Cap(l.c.d))}.</small></li>`}).join('');
+  const st=k&&!o.niente?`<p class="am-s" style="--c:${SC[k]}"><b>${T`Stile ${k}`}</b>${T`: con ${STILE_N} giocatori di questa scuola in campo, ${esc(STILI[k])}.`}</p>`:'';
+  if(!r&&!st)return'';
+  return`<div class="amici">${r?`<h4>${IC.combo}${T('Si trova bene con…')}${o.nota&&/class="si"/.test(r)?`<small><i class="si"></i>${o.nota}</small>`:''}</h4><ul>${r}</ul>`:''}${st}</div>`;
+}
+const miei=()=>{const p=S.sides.p;return[...p.field,...p.hand,...p.deck,...p.porta].map(x=>x.id)};
+const inCampo=sd=>new Set(sd.field.map(f=>f.id));
+/* Mentre scegli una carta o un giocatore, i compagni con cui farebbe una combo hanno la stellina. */
+let AMI=[];
+const amico=id=>AMI.some(l=>l.va(id));
+function amiAgg(){
+  AMI=[];if(!SEL||!S||!myTurn())return;
+  const f=SEL.k==='f'?S.sides.p.field.find(x=>x.u===SEL.u):null,c=SEL.k==='h'?S.sides.p.hand.find(x=>x.u===SEL.u):null,q=f||c;
+  if(q&&isPl(q.id)&&!(f&&isH('p',f)))AMI=legami(q.id);
+}
+/* Tutti gli stili e tutte le combo in una pagina. */
+function comboSheet(){
+  const ab=l=>l.map(a=>esc(ABIL[a].n)).join(T(' o '));
+  openSheet(T('Stili e combo'),`<p>${T`<b>Stile di squadra</b>: con ${STILE_N} giocatori della stessa scuola in campo, in qualunque reparto, si accende il suo stile e il bonus vale per tutta la squadra. Se ne hai tre e tre, ne accendi due.`}</p><ul class="cmbl">${SCHOOLS.map(k=>`<li style="--c:${SC[k]}"><b><i class="dot"></i>${esc(k)}</b><small>${esc(Cap(STILI[k]))}.</small></li>`).join('')}</ul>
+  <h3 class="sec2">${T('Combo')}</h3><p>${T`Sono coppie di abilità che si aiutano. Non aggiungono regole: quando una riesce, il suo nome appare a schermo. Tieni premuto su un giocatore per vedere con chi si trova bene.`}</p><ul class="cmbl">${Object.values(COMBO).map(c=>`<li><b>${esc(c.n)}</b><span>${ab(c.a)} + ${ab(c.b)}</span><small>${esc(Cap(c.d))}.</small></li>`).join('')}</ul>`,[{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);
+}
+
 /* ---------- disegno della partita ---------- */
 const SEEN={h:new Set(),f:new Set()};
 let tkLast='';
@@ -2680,7 +2830,7 @@ function chip(f,mine,sd){
   const t=tec(sd,f),m=mar(sd,f,false),v=tir(sd,f),s=mine?'p':'a',hold=S.ball.owner===s&&S.ball.h===f.u;
   const ready=mine&&myTurn()&&canAct(f)&&(hold?(canShoot('p',f)||canPass('p',f)||canCarry('p',f)):canPress('p',f));
   const cls=['chip',mine?'mine':'theirs',f.tapped?'tap':'',f.fresh&&!f.tapped?'fresh':'',ready?'ready':'',hold?'hold':'',S.hot===f.u?'hot':'',en?'enter':'',mine&&SEL&&SEL.k==='f'&&SEL.u===f.u?'sel':''].filter(Boolean).join(' ');
-  return`<button class="${cls}" data-f="${f.u}" data-m="${mine?1:0}" aria-label="${T`${esc(D[f.id].name)}${hold?T(', ha la palla'):''}, Tecnica ${t}, Marcatura ${m}, Tiro ${v}${f.tapped?T(', girato'):''}${f.fresh?T(', appena schierato'):''}${f.yc?T(', ammonito'):''}${f.fo?', '+foTxt(f.fo):''}${intesa(sd,f).length?T(', in intesa'):''}${ready?T(', può giocare'):''}`}"><span class="tw"><span class="tc">${art(f.id,'v')}</span><span class="ts">${val3(t,m,daTiro(f)?v:null)}</span>${f.yc?'<span class="yc"></span>':''}${(f.mods||[]).length&&mine?'<span class="md" aria-hidden="true"></span>':''}${f.fo?`<span class="cfo ${f.fo>0?'fsu':'fgiu'}" aria-hidden="true">${f.fo>0?'▲':'▼'}</span>`:''}</span><span class="cn">${esc(shortN(f.id))}</span></button>`;
+  return`<button class="${cls}" data-f="${f.u}" data-m="${mine?1:0}" aria-label="${T`${esc(D[f.id].name)}${hold?T(', ha la palla'):''}, Tecnica ${t}, Marcatura ${m}, Tiro ${v}${f.tapped?T(', girato'):''}${f.fresh?T(', appena schierato'):''}${f.yc?T(', ammonito'):''}${f.fo?', '+foTxt(f.fo):''}${intesa(sd,f).length?T(', in intesa'):''}${ready?T(', può giocare'):''}`}"><span class="tw"><span class="tc">${art(f.id,'v')}</span><span class="ts">${val3(t,m,daTiro(f)?v:null)}</span>${f.yc?'<span class="yc"></span>':''}${(f.mods||[]).length&&mine?'<span class="md" aria-hidden="true"></span>':''}${f.fo?`<span class="cfo ${f.fo>0?'fsu':'fgiu'}" aria-hidden="true">${f.fo>0?'▲':'▼'}</span>`:''}${mine&&amico(f.id)?`<span class="ami" aria-hidden="true">${IC.combo}</span>`:''}</span><span class="cn">${esc(shortN(f.id))}</span></button>`;
 }
 /* Una linea del modulo: i giocatori schierati al centro, i posti liberi ai lati. */
 function lineHTML(sd,mine,z){
@@ -2759,13 +2909,14 @@ function render(){
   $('score').innerHTML=`<span class="tm me">${T`TU${crest(myN,true,24)}`}</span><span class="mid"><span class="gl"><span>${p.goals}</span><i>–</i><span>${a.goals}</span></span><span class="tn">${S.ht?T`2° tempo · ${tn}/8`:T`1° tempo · ${tn}/8`}</span></span><span class="tm cpu">${crest(NM.a,false,24)}${esc(abbr(NM.a))}</span>`;
   $('cpubar').innerHTML=`${crest(NM.a,false,18)}<span class="who">${esc(NM.a)}</span><span class="pill mod" aria-label="${T`Modulo`}">${a.form}</span>${a.ment!=='eq'?`<span class="pill">${MENT[a.ment]}</span>`:''}<span class="sp"></span><span class="pill" aria-label="${T`${a.hand.length} carte in mano`}">${IC.cards}${a.hand.length}</span><span class="pill" aria-label="${T`Fiato ${a.fiato} su ${a.prep}`}">${IC.bolt}${a.fiato}/${a.prep}</span>`;
   $('mybar').innerHTML=`${crest(myN,true,18)}<span class="who">${T`Tu`}</span><span class="pill" aria-label="${T`Fiato ${p.fiato} su ${p.prep}`}">${pips(p.fiato,p.prep)}</span><span class="pill mod" aria-label="${T`Modulo`}">${p.form}</span>${(()=>{const pm=p.field.flatMap(f=>(f.mods||[]).map(m=>`${D[m].name} (${shortN(f.id)})`));return pm.length?`<span class="pill gold">${esc(pm.join(', '))}</span>`:''})()}<span class="sp"></span><span class="pill" aria-label="${T`${p.deck.length} carte nel mazzo`}">${IC.deck}${p.deck.length}</span>`;
+  amiAgg();
   const rows=[['DIF','ATT','top'],['CEN','CEN','mid'],['ATT','DIF','bot']];
   $('rows').innerHTML=rows.map(([oz,mz,k])=>{
     const bo=S.ball.owner==='a'&&S.ball.zone===oz,bm=S.ball.owner==='p'&&S.ball.zone===mz;
     return`<div class="row ${k}"><div class="half o${bo?' hb':''}">${lineHTML(a,false,oz)}</div><div class="half m${bm?' hb':''}">${lineHTML(p,true,mz)}</div></div>`;
   }).join('');
-  $('gtop').innerHTML=goalHTML(a,false);$('gbot').innerHTML=goalHTML(p,true);
-  $('hand').innerHTML=p.hand.map(c=>{const en=!SEEN.h.has(c.u);SEEN.h.add(c.u);return handCard(c.id,c.u,(playable(c)===false?'no ':'')+(en?'enter ':'')+(SEL&&SEL.k==='h'&&SEL.u===c.u?'sel':''),c.lv,c.fo)}).join('')||T('<span class="empty">Mano vuota</span>');
+  $('gtop').innerHTML=goalHTML(a,false)+stilePill(a,false);$('gbot').innerHTML=goalHTML(p,true)+stilePill(p,true);
+  $('hand').innerHTML=p.hand.map(c=>{const en=!SEEN.h.has(c.u);SEEN.h.add(c.u);return handCard(c.id,c.u,(playable(c)===false?'no ':'')+(en?'enter ':'')+(isPl(c.id)&&amico(c.id)?'ami ':'')+(SEL&&SEL.k==='h'&&SEL.u===c.u?'sel':''),c.lv,c.fo)}).join('')||T('<span class="empty">Mano vuota</span>');
   const mb=$('mentbtn');mb.className='ment '+p.ment+(my&&mentFatta()?' fatta':'');mb.innerHTML=`${T`<small>Mentalità</small><b>${MENT[p.ment]}</b>`}`;mb.disabled=!my;
   $('msg').innerHTML=hint();
   const eb=$('endbtn');eb.disabled=!my;eb.classList.toggle('go',my&&!canDoSomething(S.tn.p>=8));

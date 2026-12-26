@@ -4,6 +4,12 @@ Il gioco gira dentro una WebView: tutto quello che serve è in `app/src/main/ass
 (pagina del gioco, font e illustrazioni). Funziona offline e salva sul telefono la Carriera
 e la partita in corso (se chiudi l'app, la ritrovi con **Riprendi la partita**).
 
+## Novità della versione 0.6
+- **Stili di squadra**: con 3 giocatori della stessa scuola in campo si accende il suo stile e il bonus vale per tutta la squadra (Tiki-taka, Contropiede, Gegenpressing, Catenaccio, Fantasisti).
+- **12 combo con un nome**, come Cross e testa o Ruba e riparti: il nome appare in campo quando riescono, una stellina segna i compagni giusti e la scheda dice "Si trova bene con…". L'elenco è in Pausa → Stili e combo.
+- **Mazzi ritoccati**: i tre della Partita veloce e quello iniziale delle Carriere nuove.
+- Le Carriere e le partite iniziate con le versioni precedenti continuano.
+
 ## Novità della versione 0.5
 - **200 carte**: 140 giocatori, 10 portieri e 50 azioni, con 64 abilità.
 - **Nuova grafica**: figurine con un volto diverso per ogni giocatore, campo chiaro coi moduli ben visibili, Edicola con le bustine da strappare.
@@ -67,4 +73,4 @@ Per pubblicarlo sul Play Store serve una build **release** firmata (Build → Ge
 - Package: `it.ilmister.carte` · minSdk 26 (Android 8) · targetSdk 36 (Android 16)
 - Android Gradle Plugin 8.13.1 · Gradle 8.13
 - Nome dell'app: `app/src/main/res/values/strings.xml`
-- Icona: `app/src/main/res/drawable/ic_launcher_foreground.xml` (vettoriale)
+- Icona: `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml`
