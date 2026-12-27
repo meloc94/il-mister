@@ -37,10 +37,10 @@
     <button class="mbtn gaz" data-car="go"><span class="t"><b>Carriera</b><small id="carsub">Dalla Serie Cadetta alla Massima Serie</small></span><span id="coppa"></span></button>
     <div class="duo">
       <button class="mtile q" data-ui="quick"><b>Partita veloce</b><small>Scegli un mazzo e sfida la CPU</small><span class="fig" id="palla"></span></button>
-      <button class="mtile" data-tut="go" id="tutbtn"><b id="tutttl">Impara a giocare</b><small id="tutsub">Partita guidata col Mister</small><span class="fig av" id="tutav"></span></button>
+      <button class="mtile" data-tut="go" id="tutbtn"><b id="tutttl">Impara a giocare</b><small id="tutsub">Dal primo tiro a una partita intera</small><span class="fig av" id="tutav"></span></button>
     </div>
   </nav>
-  <p class="ver">Il Mister · versione 0.6</p>
+  <p class="ver">Il Mister · versione 0.9.1</p>
 </section>
 
 <section id="career"></section>
@@ -68,7 +68,7 @@
 <div id="banner" aria-hidden="true"></div>
 <div id="duel" role="status" aria-live="polite"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="coach" role="status" aria-live="polite"><div class="av" id="coachav"></div><div><b>Il Mister</b><p id="coachtx"></p><button id="coachok">Ho capito</button></div></div>
+<div id="coach" role="status" aria-live="polite"><div class="av" id="coachav"></div><div><b id="coachtt">Il Mister</b><span id="coachpt" aria-hidden="true"></span><p id="coachtx"></p><button id="coachok">Ho capito</button><button id="coachno" hidden>Basta consigli</button></div><button id="coachx" aria-label="Esci dalla lezione" hidden>✕</button></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shtitle"><div class="sh"><h2 id="shtitle"></h2><div id="shbody"></div><div class="btns" id="shbtns"></div></div></div>
 
 <script src="lang/en.js"></script>
@@ -546,8 +546,11 @@ function tec(sd,f){
   return Math.max(0,t);
 }
 /* Quello che vale per Tecnica e Tiro insieme: mentalità, discorso dell'intervallo, Grinta, Dodicesimo uomo. */
+/* Orgoglio: finché una squadra è sotto ha +1 a Tecnica, Marcatura e Tiro. Quando subisce il gol che la manda (o la lascia) sotto
+   pesca 1 carta e nel turno dopo ha +1 Fiato. Serve a tenere aperte le partite: vedi strumenti-bilanciamento/LEGGIMI.md. */
+const orgoglio=sd=>!!S&&S.ctx!=='tut'&&oppSd(sd).goals>sd.goals;
 function umore(sd,f){
-  let t=sd.ment==='off'?1:sd.ment==='dif'?-1:0;
+  let t=sd.ment==='off'?1:sd.ment==='dif'?-1:0;if(orgoglio(sd))t++;
   if(has(f,'grinta')&&sd.goals<oppSd(sd).goals)t+=2;
   if(has(f,'dodicesimo')&&S.ht)t++;
   if(sd.charge&&sd.charge===S.tn[sd.side]&&S.turn===sd.side)t++;
@@ -578,7 +581,7 @@ function mar(sd,f,press){
   if(f.zone==='DIF'&&kpHas(sd,'comanda'))m++;
   if(f.zone==='DIF'&&sd.compatta)m++;
   if(has(f,'baluardo')&&f.zone==='DIF'&&sd.field.filter(x=>x.zone==='DIF').length===1)m+=2;
-  if(sd.ment==='dif')m++;if(sd.ment==='off')m--;
+  if(sd.ment==='dif')m++;if(sd.ment==='off')m--;if(orgoglio(sd))m++;
   return Math.max(0,m);
 }
 
@@ -617,7 +620,7 @@ function passOpts(s,f){
       if(has(r,'inser')&&f.zone==='CEN'&&!zoneFull(sd,'ATT'))o.push({r,to:'ATT',kind:'inser'});
     }else if(r.zone===nxt(f.zone)){
       o.push({r,to:r.zone,kind:'avanti'});
-      if(f.zone==='CEN'&&has(f,'cross')&&!simple)o.push({r,to:'ATT',kind:'cross'});
+      if(f.zone==='CEN'&&has(f,'cross')&&!simple&&S.ctx!=='tut')o.push({r,to:'ATT',kind:'cross'});
       if(has(f,'tacco')&&!f.tacco&&!simple)o.push({r,to:r.zone,kind:'avanti',tacco:true});
     }else if(f.zone==='DIF'&&r.zone==='ATT'&&has(f,'lancio')&&!simple)o.push({r,to:'ATT',kind:'lancio'});
   }
@@ -658,7 +661,6 @@ function startMatch(c){
   S={sides:{p:mkSide(c.pk||'X','p',c.pForm,c.pList,c.pLv,c.pFo),a:mkSide(c.ak||'X','a',c.aForm,c.aList,null,c.aFo)},ball:{owner:'p',zone:'CEN',h:null},turn:'p',tn:{p:0,a:0},over:false,busy:false,ht:false,log:[],ctx:c.ctx||null,aName:NM.a,diff:DIFFS.includes(c.diff)?c.diff:'normale'};
   if(S.diff==='difficile'){S.sides.a.prep=3;S.sides.a.fiato=3}
   for(const s of['p','a']){const sd=S.sides[s];draw(sd,5);fixHand(sd,s==='p'?c.plan:'eq');for(let i=0;i<3;i++)if(sd.deck.length)sd.porta.push(sd.deck.pop())}
-  if(S.ctx==='tut')tutSetup();
   const first=c.first||(Math.random()<.5?'p':'a');
   // Calcio d'inizio: chi inizia ha la palla, l'altra squadra batte il secondo tempo. S.v=2: niente più Fiato in più a chi non batte.
   S.ball={owner:first,zone:'CEN',h:null};S.kick=S.ctx==='tut'?null:first;S.v=2;
@@ -676,7 +678,7 @@ function startTurn(s,first){
     if(has(f,'giovane')&&f.age===3)log(T`${NM[s]}: ${D[f.id].name} è cresciuto: ora Tecnica 4, Marcatura 2, Tiro ${bS(f)}!`)});
   for(const k of['p','a'])S.sides[k].field.forEach(f=>{f.muro=false;f.vero=false;f.agoU=false});
   S.sides[other(s)].libUsed=false;
-  sd.fiato=sd.prep+(sd.trasc||0)+(sd.bonusF||0);if(sd.trasc)log(T`${NM[s]}: squadra trascinata dal gol, +1 Fiato in questo turno.`);if(sd.bonusF)log(T`${NM[s]}: Presa sicura, +1 Fiato in questo turno.`);sd.trasc=0;sd.bonusF=0;
+  sd.fiato=sd.prep+(sd.trasc||0)+(sd.bonusF||0)+(sd.orgF||0);const org=sd.orgF;sd.orgF=0;if(sd.trasc)log(T`${NM[s]}: squadra trascinata dal gol, +1 Fiato in questo turno.`);if(sd.bonusF)log(T`${NM[s]}: Presa sicura, +1 Fiato in questo turno.`);sd.trasc=0;sd.bonusF=0;
   sd.prepDone=false;sd.stole=false;sd.alto=0;sd.mods=[];sd.flow=null;sd.tiriT=0;sd.compatta=false;sd.barricata=false;sd.melina=false;sd.caricaU=false;
   S.sides[other(s)].field.forEach(f=>f.stretta=false);S.sides[other(s)].ripresa=false;
   if(!first||S.ctx!=='tut')draw(sd);// anche chi batte il calcio d'inizio pesca subito (non nel tutorial, che ha una mano fissa)
@@ -684,12 +686,15 @@ function startTurn(s,first){
   {const eh=S.ball.owner===s?getH():null;if(eh&&has(eh,'estro')){eh.boost+=2;eh.boostS=(eh.boostS||0)+2;log(T`${NM[s]}: Estro, ${D[eh.id].name} ha la palla: +2 Tecnica e Tiro per tutto il turno.`)}}
   log(s==='p'?T`Turno ${S.tn[s]}/8 tuo.`:T`Turno ${S.tn[s]}/8 di ${NM.a}.`);
   const last=S.tn[s]>=8;if(last)log(s==='p'?T('Ultimo turno tuo: Zona Cesarini, chi entra in campo gioca subito.'):T`Ultimo turno di ${NM.a}: Zona Cesarini, chi entra in campo gioca subito.`);
-  banner(last?(s==='p'?T('Ultimo turno!'):T`Ultimo turno di ${NM.a}`):s==='p'?T('Il tuo turno'):T`Turno di ${NM.a}`,s==='p'?'me':'cpu');fx('turn',s);
+  if(org)annuncio(s==='p'?T('Orgoglio!'):T`Orgoglio ${NM.a}!`,s==='p'?T('Sei sotto: +1 a tutti e +1 Fiato'):T('Sono sotto: +1 a tutti e +1 Fiato'),'org','#e8432a');
+  else banner(last?(s==='p'?T('Ultimo turno!'):T`Ultimo turno di ${NM.a}`):s==='p'?T('Il tuo turno'):T`Turno di ${NM.a}`,s==='p'?'me':'cpu');fx('turn',s);
   render();
   if(s==='a'||window.SIM)runAI(s);
 }
 async function endTurn(){
   if(S.over)return;
+  if(S.ctx==='tut'&&conc().k==='area'){const S0=S;S.turn='a';render();await sleep(pace(1300));if(S===S0)lezLoro();return}// la carta è coperta: ora ci provano loro
+  if(S.ctx==='tut'&&S.turn==='p'&&S.tn.p>=3){S.chiusa=1;render();return}
   S.sides[S.turn].field.forEach(f=>{if(has(f,'instancabile')&&f.tapped&&!f.tired){f.tapped=false;log(T`${NM[S.turn]}: ${D[f.id].name} non si ferma mai e si raddrizza.`)}});
   if(S.tn.p>=8&&S.tn.a>=8)return endGame();
   if(S.tn.p===4&&S.tn.a===4&&!S.ht){S.ht=true;await halftime()}
@@ -705,7 +710,7 @@ async function halftime(){
     const sd=S.sides[s];let ch;
     if(s==='a'||window.SIM)ch=sd.goals<oppSd(sd).goals?'carica':'calma';
     else ch=await new Promise(res=>{pendingAsk=true;const done=v=>{pendingAsk=false;res(v)};
-      openSheet(T`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}`,`${S.kick?`<p>${T`Il secondo tempo lo batte ${S.kick==='a'?T('la tua squadra: palla a te a centrocampo'):esc(NM.a)+T(': palla a loro a centrocampo')}.`}</p>`:''}<p>${T`Cosa dici alla squadra negli spogliatoi?`}</p>${S.ctx==='tut'?T('<p><b>Il Mister:</b> all\'intervallo scegli un discorso. Se stai perdendo caricali, se vuoi più carte tranquillizzali.</p>'):''}`,[
+      openSheet(T`Intervallo: ${S.sides.p.goals}–${S.sides.a.goals}`,`${S.kick?`<p>${T`Il secondo tempo lo batte ${S.kick==='a'?T('la tua squadra: palla a te a centrocampo'):esc(NM.a)+T(': palla a loro a centrocampo')}.`}</p>`:''}<p>${T`Cosa dici alla squadra negli spogliatoi?`}</p>`,[
         {label:T('Caricali: +1 Tecnica e Tiro a tutti nel tuo prossimo turno'),cls:'opz',ico:`<span class="oico off">${IC.su}</span>`,fn:()=>done('carica')},
         {label:T('Tranquillizzali: peschi 2 carte'),cls:'opz',ico:`<span class="oico eq">${IC.cards}</span>`,fn:()=>done('calma')},
         {label:T('Cambia modulo'),cls:'opz',ico:miniForm(sd.form),fn:()=>done('modulo')}])});
@@ -720,11 +725,10 @@ async function halftime(){
 function endGame(){
   S.over=true;S.busy=false;matchClear();fx('end');render();
   if(S.ctx==='car'){carAfterMatch(S.sides.p.goals,S.sides.a.goals,S.sides.p.out,S.perf);return}
-  if(S.ctx==='tut'){tutEnd();return}
   if(window.SIM)return;
   const p=S.sides.p.goals,a=S.sides.a.goals;
-  const t=p>a?T('Hai vinto!'):p<a?T`Ha vinto ${NM.a}`:T('Pareggio');
-  setTimeout(()=>openSheet(t,`<div class="fin"><span class="me">${p}</span><i>–</i><span class="cpu">${a}</span></div><div class="fin2"><span>${T`Tu`}</span><span>${esc(NM.a)}</span></div><p style="text-align:center">${p>a?T('Gran partita, mister!'):p<a?T('Stavolta è andata male. La rigiochiamo?'):T('Un punto a testa, si poteva fare di più.')}</p>`,[{label:T('Rivincita'),cls:'good',fn:()=>{S=null;if(lastQuick)newGame(lastQuick.k,lastQuick.f);else{show('start');render()}}},{label:T('Menu principale'),cls:'ghost',fn:()=>passa(()=>{S=null;show('start');render()})}]),900);
+  const t=p>a?T('Hai vinto!'):p<a?T`Ha vinto ${NM.a}`:T('Pareggio'),gd=S.guida;if(gd)memo(LKEY,4);
+  setTimeout(()=>openSheet(t,`<div class="fin"><span class="me">${p}</span><i>–</i><span class="cpu">${a}</span></div><div class="fin2"><span>${T`Tu`}</span><span>${esc(NM.a)}</span></div><p style="text-align:center">${gd?(p>a?T('La tua prima partita, e l\'hai vinta!'):T('La tua prima partita intera è fatta: adesso sai giocare.')):p>a?T('Gran partita, mister!'):p<a?T('Stavolta è andata male. La rigiochiamo?'):T('Un punto a testa, si poteva fare di più.')}</p>`,[...(gd?[{label:T('Inizia la Carriera'),cls:'good',fn:()=>{S=null;carStart()}}]:[]),{label:T('Rivincita'),cls:gd?'':'good',fn:()=>{S=null;if(lastQuick)newGame(lastQuick.k,lastQuick.f);else{show('start');render()}}},{label:T('Menu principale'),cls:'ghost',fn:()=>passa(()=>{S=null;show('start');render()})}]),900);
 }
 function steal(d,zone,f){
   S.ball={owner:d,zone,h:f&&f.zone===zone?f.u:null};autoHolder();const sd=S.sides[d];sd.stole=true;if(S.turn!==d)sd.ripresa=true;fx('steal');
@@ -740,6 +744,7 @@ function goal(s){
   banner(s==='p'?T('GOL!'):T`Gol di ${NM.a}`,s==='p'?'goal':'goal cpu');fx('goal',s);goalFx(s);
   while(od.porta.length<3&&od.deck.length)od.porta.push(od.deck.pop());
   if(sd.field.some(x=>has(x,'trascina')))sd.trasc=1;
+  if(orgoglio(od)&&sd.goals<3){draw(od);od.orgF=1;log(T`${NM[od.side]}: Orgoglio! +1 a tutti finché è sotto, 1 carta pescata e +1 Fiato nel prossimo turno.`)}
   // Calcio d'inizio per chi ha subito: fino al suo turno nessuno gli può pressare la palla (un solo gol per turno).
   S.ball={owner:other(s),zone:'CEN',h:null};S.ripresa=other(s);autoHolder();
   if(sd.goals>=3){render();endGame();return}
@@ -776,6 +781,23 @@ function maybeInjure(sd,f){
   log(T`${NM[sd.side]}: ${D[f.id].name} si fa male ed esce dal campo. ${sd.side==='p'?T('Peschi'):T('Pesca')} una carta al suo posto.`);banner(T`Infortunio: ${shortN(f.id)}`,'red');
 }
 
+/* ---------- Area tecnica ----------
+   Un posto solo, a bordo campo. Nel tuo turno ci metti coperta una Parata! o una Reazione e la paghi subito: è la Contromossa.
+   Resta pronta finché non la usi, senza altro Fiato. L'avversario vede che c'è, ma non qual è. */
+const eRea=id=>!!(D[id].parata||D[id].react),inArea=(sd,c)=>!!c&&!!sd.area&&sd.area.u===c.u;
+/* Le carte con cui puoi reagire adesso: la Contromossa, già pagata, e quelle in mano se il Fiato basta. */
+const pronte=sd=>[...(sd.area?[sd.area]:[]),...sd.hand.filter(c=>D[c.id].cost<=sd.fiato)];
+const areaOK=(sd,c)=>eRea(c.id)&&D[c.id].cost<=sd.fiato&&S.tn[other(sd.side)]<8&&conArea();
+function mettiArea(s,c){
+  const sd=S.sides[s],old=sd.area;sd.fiato-=D[c.id].cost;sd.hand=sd.hand.filter(x=>x.u!==c.u);if(old)sd.hand.push(old);sd.area=c;fx('card');
+  log(s==='p'?T`Tu: Contromossa nell'Area tecnica (${D[c.id].name}).`:T`${NM.a}: Contromossa coperta nell'Area tecnica!`);
+}
+/* Scatta: si gira davanti a tutti, poi si gioca come se fosse in mano, col Fiato già speso. */
+async function scatta(d,c){
+  const sd=S.sides[d];if(!inArea(sd,c))return;
+  sd.area=null;sd.fiato+=D[c.id].cost;sd.hand.push(c);
+  log(T`${NM[d]}: Contromossa! Nell'Area tecnica c'era ${D[c.id].name}.`);await gira(d,c);
+}
 /* ---------- difesa: intercetti e reazioni ---------- */
 function effM(f,af,o){let m=mar(sideOf(f),f,false);if(has(f,'uomo'))m++;if(has(f,'scivolata')&&!f.sciv)m+=2;if(has(f,'chiusura')&&o&&o.shot)m++;return Math.max(0,m)}
 /* Agonismo: chi poteva intercettare un passaggio ma non ci arriva lancia una moneta, una volta per turno avversario.
@@ -796,24 +818,26 @@ async function agonismo(d,zone,f,t,o={}){
   return false;
 }
 function defOptions(sd,type,t,zone,af,o){
-  const opts=[],hand=id=>sd.hand.find(c=>c.id===id);
+  const opts=[],mie=pronte(sd),hand=id=>mie.find(c=>c.id===id);
   const ints=o.noInt?[]:sd.field.filter(f=>puoInt(f,zone,o));
   ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o),label:T`Intercetta con ${D[f.id].name}`}));
-  const sv=hand('scivA');if(sv&&sd.fiato>=1)ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o)+2,card:sv,cost:1,sciv:true,label:T`Scivolata di ${D[f.id].name} (1 Fiato)`}));
-  const dg=hand('diagonale');if(dg&&sd.fiato>=1)ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o)+1,card:dg,cost:1,label:T`Diagonale di ${D[f.id].name} (1 Fiato)`}));
-  const cz=hand('chiusuraA');if(cz&&sd.fiato>=2&&type==='shot')ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o)+2,card:cz,cost:2,label:T`Chiusura in area di ${D[f.id].name} (2 Fiato)`}));
-  const rd=hand('raddoppio');if(rd&&sd.fiato>=1&&ints.length>=2){const two=[...ints].sort((x,y)=>effM(y,af,o)-effM(x,af,o)).slice(0,2);opts.push({kind:'int',fs:two,m:effM(two[0],af,o)+effM(two[1],af,o),card:rd,cost:1,label:T`Raddoppio: ${D[two[0].id].name} + ${D[two[1].id].name} (1 Fiato)`})}
+  const sv=hand('scivA');if(sv)ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o)+2,card:sv,cost:1,sciv:true,label:T`Scivolata di ${D[f.id].name} (1 Fiato)`}));
+  const dg=hand('diagonale');if(dg)ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o)+1,card:dg,cost:1,label:T`Diagonale di ${D[f.id].name} (1 Fiato)`}));
+  const cz=hand('chiusuraA');if(cz&&type==='shot')ints.forEach(f=>opts.push({kind:'int',fs:[f],m:effM(f,af,o)+2,card:cz,cost:2,label:T`Chiusura in area di ${D[f.id].name} (2 Fiato)`}));
+  const rd=hand('raddoppio');if(rd&&ints.length>=2){const two=[...ints].sort((x,y)=>effM(y,af,o)-effM(x,af,o)).slice(0,2);opts.push({kind:'int',fs:two,m:effM(two[0],af,o)+effM(two[1],af,o),card:rd,cost:1,label:T`Raddoppio: ${D[two[0].id].name} + ${D[two[1].id].name} (1 Fiato)`})}
   if(kpHas(sd,'portlib')&&!sd.libUsed&&o.flow&&!o.noInt)opts.push({kind:'lib',m:4,label:T`Esce ${D[sd.keeper].name}, il portiere-libero`});
   // Scivolata da ultimo uomo: nella tua Difesa contro un tiro. Può costare il rosso.
   if(type==='shot'&&zone==='DIF'&&S.ctx!=='tut')opts.forEach(x=>{if(x.kind==='int'&&(x.sciv||x.fs.some(f=>has(f,'scivolata')&&!f.sciv)))x.rr=true});
-  const fu=hand('fuori');if(fu&&sd.fiato>=2&&type==='adv')opts.push({kind:'card',card:fu,cost:2,label:T('Fuorigioco (2 Fiato)')});
-  const ft=hand('falloT');if(ft&&sd.fiato>=1&&sd.field.length)opts.push({kind:'card',card:ft,cost:1,label:T('Fallo tattico: fermi l\'azione, ma prendi un giallo (1 Fiato)')});
+  const fu=hand('fuori');if(fu&&type==='adv')opts.push({kind:'card',card:fu,cost:2,label:T('Fuorigioco (2 Fiato)')});
+  const ft=hand('falloT');if(ft&&sd.field.length)opts.push({kind:'card',card:ft,cost:1,label:T('Fallo tattico: fermi l\'azione, ma prendi un giallo (1 Fiato)')});
   if(type==='shot'){
-    sd.hand.filter(c=>D[c.id].parata).forEach(c=>{if(sd.fiato>=2&&!opts.some(x=>x.card&&x.card.id===c.id))opts.push({kind:'card',card:c,cost:2,label:T`${D[c.id].name} (2 Fiato)`})});
-    const ua=hand('uscitaAlta');if(ua&&o.pv&&o.pv+2>t&&sd.fiato>=1)opts.push({kind:'usc',m:o.pv+2,card:ua,cost:1,label:T`Uscita alta di ${shortN(sd.keeper)} (1 Fiato)`});
+    mie.filter(c=>D[c.id].parata).forEach(c=>{if(!opts.some(x=>x.card&&x.card.id===c.id))opts.push({kind:'card',card:c,cost:2,label:T`${D[c.id].name} (2 Fiato)`})});
+    const ua=hand('uscitaAlta');if(ua&&o.pv&&o.pv+2>t)opts.push({kind:'usc',m:o.pv+2,card:ua,cost:1,label:T`Uscita alta di ${shortN(sd.keeper)} (1 Fiato)`});
   }
+  opts.forEach(x=>{if(inArea(sd,x.card)){x.cm=true;x.label=contro(x.label)}});
   return opts;
 }
+const contro=l=>T('Contromossa')+': '+l.replace(/ \(\d [^()]*\)$/,'');// già pagata: via il costo
 async function defend(d,type,t,zone,af,o={}){
   const sd=S.sides[d],att=D[af.id].name;
   const opts=defOptions(sd,type,t,zone,af,o);
@@ -823,6 +847,7 @@ async function defend(d,type,t,zone,af,o={}){
   const ch=d==='p'&&!window.SIM?await askP(type,t,opts,att,o):aiDef(sd,type,t,opts);
   render();
   if(!ch)return null;
+  if(ch.cm)await scatta(d,ch.card);
   if(ch.card){sd.fiato-=ch.cost;sd.hand=sd.hand.filter(c=>c.u!==ch.card.u)}
   if(ch.kind==='int'){
     const ab=ch.fs.some(f=>has(f,'scivolata')&&!f.sciv);
@@ -969,13 +994,14 @@ async function press(s,f,tg){
     log(T`${NM[d]}: veronica di ${D[tg.id].name}, ${D[f.id].name} va a vuoto.`);render();return;
   }
   if(tg){
-    const opts=od.hand.filter(x=>(x.id==='protezione'&&od.fiato>=1)||(x.id==='finta'&&od.fiato>=2)).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
+    const opts=pronte(od).filter(x=>x.id==='protezione'||x.id==='finta').filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i);
     if(opts.length){
       let ch=null;
       const uo=opts.filter(x=>x.id==='finta'||m>need);
-      if(d==='p'&&!window.SIM){if(uo.length)ch=await chiedi(T`${D[f.id].name} pressa ${D[tg.id].name}`,T`Marcatura ${m} contro ${need}: ${m>need?T('<b>ti ruba palla</b>'):T('non basta, ma col contrasto il tuo giocatore si gira e perde 1 Tecnica')}.`,[...uo.map(x=>({label:T`${D[x.id].name} (${D[x.id].cost} Fiato)`,cls:'good',v:x})),{label:T('Lascia fare'),cls:'ghost',v:null}],{da:'a:'+f.u,verso:'p:'+tg.u})}
+      if(d==='p'&&!window.SIM){if(uo.length)ch=await chiedi(T`${D[f.id].name} pressa ${D[tg.id].name}`,T`Marcatura ${m} contro ${need}: ${m>need?T('<b>ti ruba palla</b>'):T('non basta, ma col contrasto il tuo giocatore si gira e perde 1 Tecnica')}.`,[...uo.map(x=>({label:(l=>inArea(od,x)?contro(l):l)(T`${D[x.id].name} (${D[x.id].cost} Fiato)`),cls:'good',v:x})),{label:T('Lascia fare'),cls:'ghost',v:null}],{da:'a:'+f.u,verso:'p:'+tg.u})}
       else if(m>need&&difOf(d)!=='facile')ch=opts.find(x=>x.id==='finta'&&tg.zone!=='ATT'&&!zoneFull(od,nxt(tg.zone))&&Math.random()<.5)||opts.find(x=>x.id==='protezione')||null;
       if(ch){
+        await scatta(d,ch);
         od.fiato-=D[ch.id].cost;od.hand=od.hand.filter(x=>x.u!==ch.u);f.tapped=true;
         await duel(T('Pressing'),{fs:[f],side:s,name:D[f.id].name,val:m,lab:T('Marcatura')},{card:ch.id,side:d,name:D[ch.id].name},false,ch.id==='finta'?T('Finta di corpo!'):T('Protezione palla!'),d==='p');
         if(ch.id==='finta'&&tg.zone!=='ATT'&&!zoneFull(od,nxt(tg.zone))){tg.zone=nxt(tg.zone);S.ball={owner:d,zone:tg.zone,h:tg.u};log(T`${NM[d]}: Finta di corpo! ${D[tg.id].name} salta ${D[f.id].name} e porta la palla in ${ZN[tg.zone]}.`)}
@@ -1009,12 +1035,13 @@ function playP(s,c){
   log(T`${NM[s]}: ${D[c.id].name} va in porta.`);
 }
 async function counter(s,c){
-  const d=other(s),sd=S.sides[d],lt=sd.hand.find(x=>x.id==='lettura');
-  if(!lt||sd.fiato<2)return false;
-  let yes;
-  if(d==='p'&&!window.SIM)yes=await chiedi(T`${NM[s]} gioca ${D[c.id].name}`,`${esc(D[c.id].text)} ${T`Puoi annullarla con Lettura del gioco (2 Fiato).`}`,[{label:T('Lettura del gioco: annullala (2 Fiato)'),cls:'good',v:true},{label:T('Lascia fare'),cls:'ghost',v:false}]);
+  const d=other(s),sd=S.sides[d],lt=pronte(sd).find(x=>x.id==='lettura');
+  if(!lt)return false;
+  let yes;const cm=inArea(sd,lt);
+  if(d==='p'&&!window.SIM)yes=await chiedi(T`${NM[s]} gioca ${D[c.id].name}`,`${esc(D[c.id].text)} ${cm?T('Puoi annullarla con la tua Contromossa.'):T`Puoi annullarla con Lettura del gioco (2 Fiato).`}`,[{label:cm?contro(T('Lettura del gioco: annullala (2 Fiato)')):T('Lettura del gioco: annullala (2 Fiato)'),cls:'good',v:true},{label:T('Lascia fare'),cls:'ghost',v:false}]);
   else yes=difOf(d)!=='facile'&&(['lancio','filtrante','cross','velo','giroA','inser','cambio','unodue','tunnel'].includes(c.id)||Math.random()<.25);
   if(!yes)return false;
+  await scatta(d,lt);
   sd.fiato-=2;sd.hand=sd.hand.filter(x=>x.u!==lt.u);
   log(T`${NM[d]}: Lettura del gioco! ${D[c.id].name} di ${NM[s]} è annullata.`);render();
   return true;
@@ -1042,10 +1069,11 @@ const difOf=side=>side==='a'&&S&&S.diff?S.diff:'normale';
 function aiDef(sd,type,t,opts){
   if(S.ctx==='tut'&&S.tn.a<=2)return null;
   const df=difOf(sd.side);
-  if(df==='facile'){if(Math.random()<.35)return null;opts=opts.filter(o=>!(o.card&&['falloT','fuori','lettura','protezione','finta'].includes(o.card.id)))}
-  const ok=opts.filter(o=>(o.kind==='int'||o.kind==='lib'||o.kind==='usc')&&o.m>t).sort((x,y)=>(x.cost||0)-(y.cost||0)||(x.rr?1:0)-(y.rr?1:0)||(x.fs&&has(x.fs[0],'muro')?-1:1)||x.m-y.m);
+  if(df==='facile'){if(Math.random()<.35)return null;opts=opts.filter(o=>!(o.card&&FACILE_NO.includes(o.card.id)))}
+  const ok=opts.filter(o=>(o.kind==='int'||o.kind==='lib'||o.kind==='usc')&&o.m>t).sort((x,y)=>(x.cm?0:x.cost||0)-(y.cm?0:y.cost||0)||(x.rr?1:0)-(y.rr?1:0)||(x.fs&&has(x.fs[0],'muro')?-1:1)||x.m-y.m);
   if(ok.length)return ok[0];
   const cards=opts.filter(o=>o.kind==='card');
+  if(cards.some(o=>o.cm)&&Math.random()<.7)return cards.find(o=>o.cm);// quella già pagata si tiene meno stretta
   const danger=type==='shot'?(df==='difficile'||sd.porta.length===0||Math.random()<.55):Math.random()<(df==='difficile'?.6:.45);
   if(danger&&cards.length){const pref=cards.find(o=>o.card.id!=='falloT')||cards[0];return pref}
   return null;
@@ -1053,6 +1081,9 @@ function aiDef(sd,type,t,opts){
 const PREP_FIRST=['retro','rasoterra','tuttiAvanti','ripiegamento','triangolo','tunnel','unodue','melina'];
 /* Fiato che la CPU tiene da parte per il turno avversario: 2 se ha in mano una Parata!, altrimenti quanto costa la reazione più economica. */
 const scorta=sd=>{if(difOf(sd.side)==='facile')return 0;const re=sd.hand.filter(c=>D[c.id].parata||D[c.id].react);return re.length?re.some(c=>D[c.id].parata)?2:Math.min(...re.map(c=>D[c.id].cost)):0};
+/* Quale carta la CPU preferisce tenere coperta nell'Area tecnica. */
+const FACILE_NO=['falloT','fuori','lettura','protezione','finta'];// reazioni che la CPU facile non usa
+const AREA_V=id=>D[id].parata?5:({fuori:4,falloT:3.5,lettura:3,chiusuraA:3,raddoppio:3,scivA:2.8,finta:2.5,protezione:2,diagonale:2,uscitaAlta:2}[id]||1);
 const RIS_CAMPO=5;// da quanti giocatori in campo comincia a risparmiare anche sugli acquisti
 /* La CPU valuta tutte le giocate per chi ha la palla (passaggi, conduzione, carte) e dà un punteggio:
    avanzare, dare la palla a chi può giocare subito e non farsela intercettare. */
@@ -1213,6 +1244,10 @@ async function runAI(me='a'){
     if(sd.goals>=pd.goals&&S.ball.owner===me&&extra(1)&&hc('melina'))await aiQuick('melina',1,()=>{sd.melina=true;log(T`${NM[me]}: Melina, per pressarli serve 2 in più.`)});
     const tg=[...pd.field].filter(y=>!y.stretta).sort((x,y)=>bT(y)-bT(x))[0];
     if(tg&&bT(tg)>=4&&extra(1)&&hc('stretta'))await aiQuick('stretta',1,()=>{tg.stretta=true;log(T`${NM[me]}: Marcatura stretta su ${D[tg.id].name}, −1 Tecnica e Tiro.`)});
+  }
+  if(!S.over&&S===S0&&!sd.area&&(difOf(me)!=='facile'||S.guida)){
+    const c=sd.hand.filter(c=>areaOK(sd,c)&&(difOf(me)!=='facile'||!FACILE_NO.includes(c.id))).sort((x,y)=>AREA_V(y.id)-AREA_V(x.id))[0];
+    if(c){mettiArea(me,c);render();await w(700)}
   }
   await w(600);if(S!==S0)return;S.busy=false;
   if(!S.over)endTurn();
@@ -1659,7 +1694,7 @@ const fluido=(el,fn)=>{const a=(el.dataset.car||'').split(':')[0];['tab','go','h
 function show(v){
   for(const x of['start','career','game'])$(x).style.display=x===v?(x==='career'?'block':'flex'):'none';
   document.body.dataset.view=v;window.TEMA&&TEMA.vista(v);window.scrollTo?.(0,0);
-  if(v!=='game'){$('coach').classList.remove('on');document.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'))}
+  if(!window.SIM){if(v==='game'&&S&&S.ctx==='tut'){document.body.dataset.lez=S.lez;document.body.dataset.con=conc().k+(scn().loro?'loro':'')}else{delete document.body.dataset.lez;delete document.body.dataset.con;togliCoach()}}
   if(v==='start')homeRender();else sndRender();
 }
 const CRESTC=[['#d9232e','#fff'],['#2050c0','#ffcd1f'],['#1a8a50','#fff'],['#6a3cc8','#fff'],['#161c3a','#ffcd1f'],['#0c9384','#fff'],['#4aa8f0','#fff'],['#a3182c','#ffcd1f'],['#2f7d1f','#ffcd1f'],['#fff','#2050c0']];
@@ -2144,10 +2179,12 @@ if(!window.SIM){
   document.addEventListener('keydown',e=>{if(SB&&(e.key==='Enter'||e.key===' ')&&e.target.closest('.sbs')){e.preventDefault();if(!e.repeat)sbAvanti()}});
 }
 
-/* ---------- partita guidata ---------- */
-const TKEY='tcgcalcio_tut_done';
-const TUT={seen:{},hl:null};
-function tutDone(){try{return!!localStorage.getItem(TKEY)}catch(e){return false}}
+/* ---------- partitelle: ogni concetto tre volte (guidato, con un cenno, da solo), dal facile al difficile, poi una partita vera ---------- */
+/* TKEY: '1' = ha fatto la vecchia partita guidata, '2' = ha finito le partitelle (e riceve i consigli). LKEY: partitelle finite (0-4). LAKEY: dove riprendere. */
+const TKEY='tcgcalcio_tut_done',LKEY='ilmister_lezioni',LAKEY='ilmister_lezione_a',COKEY='ilmister_consigli',NKEY='ilmister_novita';
+const TUT={hl:null};
+const memo=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null};
+const tutDone=()=>!!memo(TKEY),lezFatte=()=>Math.min(4,+memo(LKEY)||0);
 function banner(txt,cls){if(window.SIM)return;const b=$('banner');if(!b)return;b.textContent=txt;b.className='on '+(cls||'');clearTimeout(banner.t);banner.t=setTimeout(()=>{b.className=cls||''},String(cls).startsWith('goal')||cls==='red'?1800:1100)}
 /* Annuncio con una riga di spiegazione: stili che si accendono e combo riuscite. */
 function annuncio(t,sub,cls,c){
@@ -2155,72 +2192,194 @@ function annuncio(t,sub,cls,c){
   b.innerHTML=`${esc(t)}<small>${esc(sub)}</small>`;b.style.setProperty('--c',c||'');b.className='on ann '+cls;
   clearTimeout(banner.t);banner.t=setTimeout(()=>{b.className='ann '+cls},SPD.fast?1300:1900);
 }
-function startTutorial(){TUT.seen={};TUT.hl=null;startMatch({ctx:'tut',pk:'X',pList:[['saetta',1]],pForm:'4-4-2',ak:'X',aList:[['geometra',1]],aForm:'4-4-2',aName:T('Real Allenamento'),first:'p',diff:'facile'})}
-function tutSetup(){
-  const mk=id=>({u:uid++,id}),p=S.sides.p,a=S.sides.a;
-  p.hand=['saetta','fulmine','uscita','morsa','tenaglia'].map(mk);
-  p.deck=['catena','pupo','reni','sergente','muraglia','geometra','ventola','rapina','protezione','treno','gegen','lampo'].map(mk);
-  p.porta=['geometra','reni','catena'].map(mk);
-  a.hand=['muraglia','sergente','pupo','catena','tenaglia'].map(mk);
-  a.deck=['muraglia','sergente','pupo','catena','muraglia','sergente','pupo','catena','lampo','tenaglia','lampo','muraglia','pupo','sergente'].map(mk);
-  a.porta=['pupo','geometra','catena'].map(mk);
-}
 const hcOf=id=>{const c=S.sides.p.hand.find(x=>x.id===id);return c?`.hc[data-h="${c.u}"]`:'.hand'};
 const chipOf=pred=>{const f=S.sides.p.field.find(pred);return f?`.chip[data-f="${f.u}"]`:'#pitch'};
-function canDoSomething(noPrep){const p=S.sides.p;
+const puoArea=()=>!S.sides.p.area&&S.sides.p.hand.some(c=>areaOK(S.sides.p,c));
+function canDoSomething(noPrep,noArea){const p=S.sides.p;if(!noArea&&puoArea())return true;
   if(p.field.some(f=>canAct(f)&&(isH('p',f)?(canShoot('p',f)||canPass('p',f)||canCarry('p',f)):canPress('p',f))))return true;
   if(p.hand.some(c=>D[c.id].kind==='G'&&D[c.id].cost<=p.fiato&&D[c.id].zones.some(z=>!zoneFull(p,z))))return true;
   return!noPrep&&!p.prepDone&&p.hand.length>0;}
-const TIPS=[
- {k:'intro',when:()=>S.turn==='p',txt:T("Benvenuto, mister! Ti spiego tutto mentre giochiamo. Vince chi segna di più in 8 turni a testa, oppure chi arriva prima a 3 gol."),sel:()=>'#score'},
- {k:'porta',when:()=>true,txt:T("Questa è la loro porta. Il numero vicino al guanto è la Parata del portiere: i tiri più deboli li ferma lui. Le barrette gialle sono 3 carte coperte: quando un tiro passa se ne gira una, e salvano solo una Parata! o un difensore con Salva sulla linea."),sel:()=>'#gtop .goal'},
- {k:'fiato',when:()=>true,txt:T("Il Fiato è la tua energia: lo spendi per schierare giocatori e giocare carte. Parti con 2 e torna pieno a ogni tuo turno."),sel:()=>'#mybar'},
- {k:'play',when:()=>myTurn()&&!S.sides.p.field.length&&S.sides.p.hand.some(c=>c.id==='saetta'),txt:T("Tocca Nino Saetta qui in basso, poi il + acceso a Centrocampo. Oppure trascinalo lì col dito. La palla è lì, e chi entra dove c'è la palla la prende lui. Ha Scatto: può giocare subito."),sel:()=>hcOf('saetta')},
- {k:'ball',when:()=>myTurn()&&S.ball.owner==='p'&&!!getH(),txt:T("Vedi il pallone sul gettone? Ce l'ha lui. La palla ce l'ha sempre un giocatore preciso: può passarla a un compagno della sua zona o di quella davanti, tirare se è in Attacco o, con l'abilità giusta, portarla avanti da solo."),sel:()=>chipOf(f=>isH('p',f))},
- {k:'prep',when:()=>myTurn()&&!S.sides.p.prepDone&&S.sides.p.field.length>0&&S.sides.p.hand.length>0,txt:T("Una volta per turno puoi mettere una carta in Preparazione: tocca una carta che non ti serve subito, per esempio Totò Tenaglia, e scegli \"Preparazione\". Oppure trascinala verso il basso. Avrai +1 Fiato per tutta la partita."),sel:()=>hcOf('tenaglia')},
- {k:'rocco',when:()=>myTurn()&&S.tn.p>=2&&S.ball.owner==='p'&&!S.sides.p.field.some(f=>f.zone==='ATT')&&S.sides.p.hand.some(c=>c.id==='fulmine'),txt:T("Nino non ha nessuno a cui passarla. Schiera Rocco Fulmine in Attacco: ha Scatto, quindi può ricevere e tirare subito. Costa 4 Fiato: se non ti basta, metti prima una carta in Preparazione."),sel:()=>hcOf('fulmine')},
- {k:'pass',when:()=>myTurn()&&S.sides.p.field.some(f=>isH('p',f)&&canAct(f)&&passOpts('p',f).some(x=>x.kind!=='corto')),txt:T("Ora tocca chi ha la palla: i compagni a cui può passarla si accendono, toccane uno. Oppure trascina la palla fino a lui. I numeri ti dicono la sfida: la Tecnica di chi passa contro la Marcatura del migliore che può intercettare. Verde ce la fai, rosso no. Verso l'Attacco si rischia di più che con un passaggio corto. Chi riceve può giocare subito."),sel:()=>chipOf(f=>isH('p',f))},
- {k:'shoot',when:()=>myTurn()&&S.sides.p.field.some(f=>canAct(f)&&canShoot('p',f)),txt:T("Palla in Attacco a un giocatore pronto: toccalo, poi tocca la porta in alto o premi Tira. Qui conta il suo Tiro, il numero col mirino: deve bastare contro il portiere e contro chi può murare. Se passa, si gira una carta della porta."),sel:()=>chipOf(f=>canAct(f)&&canShoot('p',f))},
- {k:'goal',when:()=>S.sides.p.goals>0,txt:T("Gooool! Dopo un gol la palla va all'avversario, che riparte da centrocampo: fino al suo turno non puoi pressarlo, quindi usa il Fiato che resta per schierare e prepararti. La sua porta torna a 3 carte."),sel:()=>'#score'},
- {k:'press',when:()=>myTurn()&&S.ball.owner==='a'&&S.sides.p.field.some(f=>canAct(f)&&canPress('p',f)),txt:T("La palla ce l'hanno loro: pressa chi ce l'ha! Tocca il loro giocatore con la palla e poi il tuo che lo pressa. Se la tua Marcatura supera la sua Tecnica gliela rubi; se no, il contrasto lo gira e gli toglie 1 Tecnica."),sel:()=>chipOf(f=>canAct(f)&&canPress('p',f))},
- {k:'intesa',when:()=>myTurn()&&S.sides.p.field.some(f=>intesa(S.sides.p,f).length),txt:T("Vedi la linea dorata? Quei due sono della stessa scuola e giocano nello stesso reparto: hanno intesa, e chi dei due ha la palla ha +1 Tecnica. Quando costruisci il mazzo, tieni vicini i giocatori della stessa scuola."),sel:()=>'#pitch'},
- {k:'stile',when:()=>myTurn()&&stili(S.sides.p).length>0,txt:T("Tre giocatori della stessa scuola in campo: si è acceso il vostro stile! Il bonus vale per tutta la squadra finché restano in tre. Tocca il suo nome, accanto alla porta, per leggere cosa fa."),sel:()=>'#gbot .stl'},
- {k:'tapped',when:()=>myTurn()&&S.tn.p>=3,txt:T("Occhio: chi passa, tira o pressa resta girato fino al tuo prossimo turno. E chi tiene la palla da girato è facile da pressare."),sel:()=>'#pitch'},
- {k:'abil',when:()=>myTurn()&&S.tn.p>=3,txt:T("Ogni giocatore ha le sue abilità: tieni premuto su un giocatore o su una carta per leggerle. Le giocate tecniche, come il tunnel, le fa solo chi ha abbastanza Tecnica."),sel:()=>'#pitch'},
- {k:'ment',when:()=>myTurn()&&S.tn.p>=4,txt:T("Questa è la Mentalità. Offensiva: +1 Tecnica e Tiro, −1 Marcatura a tutti. Difensiva: il contrario. Puoi cambiarla una volta per turno, e resta anche mentre giocano loro."),sel:()=>'.ment'},
- {k:'cards',when:()=>myTurn()&&S.tn.p>=5,txt:T("Le carte azione sono i trucchi del mister: alcune servono a chi ha la palla, altre partono da sole nel turno avversario (Reazioni). Tieni un po' di Fiato da parte per usarle!"),sel:()=>'.hand'},
- {k:'end',when:()=>myTurn()&&!canDoSomething(),txt:T("Hai fatto tutto quello che potevi: premi Fine turno."),sel:()=>'#endbtn'}
+const mioF=id=>S.sides.p.field.find(f=>f.id===id),chipDi=id=>{const f=[...S.sides.p.field,...S.sides.a.field].find(f=>f.id===id);return f?`.chip[data-f="${f.u}"]`:'#pitch'};
+/* Ogni concetto (c) ha tre esercizi (s) sempre più difficili. passo() legge il campo e dice cosa manca: [guidato, cenno, da solo], cosa accendere.
+   Alla prima volta si vede tutto; alla seconda e alla terza l'aiuto arriva solo a chi resta fermo. */
+const NO_ALTRI={suo:[],mano:[],fiato:0};
+const dirTira=(b,z)=>{const h=getH();return{id:'tira',txt:[T`Tocca ${shortN(h.id)}, poi la porta. Tira!`,b,z],sel:SEL?'#gtop .goal':chipDi(h.id)}};
+const dirPassa=(a,b,z)=>{const h=getH();return{id:'passa',txt:[T`Tocca ${shortN(h.id)}, poi ${shortN(a)}: gli passi la palla.`,b,z],sel:chipDi(SEL?a:h.id)}};
+const LEZ=[
+ {n:T('Attacca'),d:T('Tiri, passi e schieri.'),ft:T('Sai attaccare!'),fp:T('Vince chi segna di più. Chi arriva a 3 gol vince subito.'),c:[
+  {k:'tira',n:T('Tira'),bravo:[T('Gol!'),T('Gol! Il numero più alto vince.'),T('Tre gol: in partita avresti già vinto!')],
+   s:[{mio:[['fulmine','ATT']],palla:['p','ATT']},{mio:[['tuono','ATT']],suo:[['catena','DIF']],palla:['p','ATT']},{mio:[['cannone','ATT']],suo:[['falco','DIF'],['treno','DIF']],palla:['p','ATT']}],
+   passo:()=>dirTira(T`Ancora! Tira con ${shortN(getH().id)}.`,T('Ora da solo: segna!')),fatta:()=>S.sides.p.goals>0},
+  {k:'passa',n:T('Passa'),bravo:[T('Bel passaggio!'),T('Palla a centrocampo!'),T('Passaggio e gol!')],
+   s:[{a:'fulmine',mio:[['saetta','CEN'],['fulmine','ATT']],palla:['p','CEN']},{a:'geometra',mio:[['falco','DIF'],['geometra','CEN']],suo:[['furetto','ATT']],palla:['p','DIF']},{a:'fulmine',mio:[['saetta','CEN'],['fulmine','ATT']],suo:[['lampo','CEN'],['catena','DIF']],palla:['p','CEN']}],
+   passo(){const a=scn().a,z=T('Ora da solo: passa e segna!');return getH().id===a?dirTira('',z):dirPassa(a,T`Ancora! Passa a ${shortN(a)}.`,z)},fatta:()=>S.sc===2?S.sides.p.goals>0:getH()?.id===scn().a},
+  {k:'schiera',n:T('Schiera'),bravo:[T('È in campo!'),T('Bravo: spendi solo il Fiato che hai.'),T('Azione completa!')],
+   s:[{fiato:3,mano:['fulmine'],palla:['p','ATT']},{fiato:2,mano:['geometra','comandante'],palla:['p','CEN']},{fiato:5,mano:['saetta','fulmine'],suo:[['catena','DIF']],palla:['p','CEN'],dove:{saetta:'CEN'}}],
+   passo(){const z=T('Ora da solo: schiera, passa e segna!'),su=SEL&&SEL.k==='h',id=['fulmine','geometra',mioF('saetta')?'fulmine':'saetta'][S.sc];
+    if(!mioF(id))return{id:'sch'+id,txt:[id==='fulmine'?T('Tocca Fulmine, poi il + in Attacco.'):T`Tocca ${shortN(id)}, poi il + a Centrocampo.`,T('Hai 2 Fiato, il costo è in alto. Chi schieri?'),z],sel:su?`.slot.mine.can`:hcOf(id)};
+    return getH().id==='saetta'?dirPassa('fulmine','',z):dirTira('',z)},
+   fatta:()=>S.sc===2?S.sides.p.goals>0:S.sides.p.field.length>0}]},
+ {n:T('Difendi'),d:T('Fermi gli avversari e rubi palla.'),ft:T('Di qui non si passa!'),fp:T('Il numero più alto vince. Se sono pari, la spunta chi ha la palla.'),c:[
+  {k:'ferma',n:T('Ferma'),bravo:[T('Fermato!'),T('Muro!'),T('Passaggio intercettato!')],
+   s:[{turno:'a',mio:[['falco','DIF']],suo:[['furetto','ATT']],palla:['a','ATT']},{turno:'a',mio:[['treno','DIF'],['roccia','DIF']],suo:[['velluto','ATT']],palla:['a','ATT']},{turno:'a',mio:[['ventola','CEN'],['morsa','CEN']],suo:[['motorino','CEN'],['fulmine','ATT']],palla:['a','CEN']}],
+   passo(){const chi=['falco','roccia','morsa'][S.sc];
+    if(askBar()){S.chiesto=true;return{id:'ferma',txt:[S.sc?T`${shortN(chi)} ha il numero più alto: scegli lui.`:T('Lui tira 3, Falco marca 4. Il più alto vince!'),T('Ancora! Chi ha un numero più alto del suo?'),T('Ora da solo: vogliono passare. Fermali!')],sel:chipDi(chi)}}
+    return S.sc||S.via?{id:'via',txt:Array(3).fill(T('Attento, tocca a loro…')),fn:null}:{id:'guarda',txt:Array(3).fill(T('Tocca a loro: Furetto sta per tirare.')),sel:chipDi('furetto'),ok:T('Vai'),fn:lezLoro}},
+   fatta:()=>!!S.fermato},
+  {k:'ruba',n:T('Ruba palla'),bravo:[T('Palla tua!'),T('Rubata!'),T('Rubi, passi e segni!')],
+   s:[{mio:[['morsa','CEN']],suo:[['sergente','CEN']],palla:['a','CEN']},{mio:[['treno','DIF'],['tenaglia','DIF']],suo:[['pertica','ATT']],palla:['a','ATT']},{mio:[['morsa','CEN'],['fulmine','ATT']],suo:[['lampo','CEN']],palla:['a','CEN']}],
+   passo(){const z=T('Ora da solo: ruba palla e segna!');
+    if(S.ball.owner==='a'){const l=getH(),mi=['morsa','tenaglia','morsa'][S.sc];return{id:'ruba',txt:[T`Tocca ${shortN(l.id)}, poi ${shortN(mi)}: gliela ruba.`,T('Ancora! Chi gliela può rubare?'),z],sel:chipDi(SEL?mi:l.id)}}
+    return getH().id==='fulmine'?dirTira('',z):dirPassa('fulmine','',z)},
+   fatta:()=>S.sc===2?S.sides.p.goals>0:S.ball.owner==='p'}]},
+ {n:T('Fiato e carte'),d:T('Campioni in campo, carte da giocare e una da nascondere.'),ft:T('Sei pronto, mister!'),fp:T('Ora mettiamo tutto insieme: una partita vera, dall\'inizio alla fine.'),c:[
+  {k:'fiato',n:T('Fiato'),bravo:['','',T('Ogni carta preparata è Fiato in più, per tutta la partita.')],
+   s:[{fiato:2,mano:['tenaglia','fulmine','catena','comandante'],mazzo:['imperatore','treno'],palla:['p','CEN'],mira:['fulmine','comandante','imperatore'],prep:1}],
+   passo(){const p=S.sides.p,m=scn().mira[S.tn.p-1],z=T('Ora da solo: fai entrare Imperatore!'),su=SEL&&SEL.k==='h',c=p.hand.find(c=>!scn().mira.includes(c.id));
+    if(S.turn==='a')return{id:'loro',txt:Array(3).fill(T('Tocca a loro. Poi il Fiato torna pieno.'))};
+    if(!p.prepDone&&c)return{id:'prep'+S.tn.p,txt:[T`${shortN(m)} costa ${D[m].cost}. Tocca ${shortN(c.id)}, poi Preparazione.`,T`Ancora! Prepara una carta, poi schiera ${shortN(m)}.`,z],sel:su?'#abar .prp':hcOf(c.id)};
+    if(!mioF(m))return{id:'met'+S.tn.p,txt:[T`Ora hai ${p.fiato} Fiato: schiera ${shortN(m)}.`,T`Ancora! Schiera ${shortN(m)}.`,z],sel:su?'.slot.mine.can':hcOf(m)};
+    return{id:'fine'+S.tn.p,txt:[T('Fiato finito: premi Fine turno.'),T('Ancora! Premi Fine turno.'),T('Eccolo! Premi Fine turno.')],sel:'#endbtn'}},
+   fatta:()=>!!S.chiusa},
+  {k:'carte',n:T('Carte'),bravo:[T('La carta ha ribaltato la sfida!'),T('Che palla!'),T('Hai trovato la strada da solo!')],
+   s:[{fiato:1,mano:['potenza'],mio:[['lampo','ATT']],suo:[['comandante','DIF']],palla:['p','ATT'],serve:'potenza'},{fiato:1,mano:['verticale'],mio:[['morsa','CEN'],['fulmine','ATT']],suo:[['treno','CEN']],palla:['p','CEN'],serve:'verticale'},{fiato:0,mano:['potenza','tenaglia'],mio:[['lampo','ATT']],suo:[['comandante','DIF']],palla:['p','ATT'],serve:'potenza',prep:1}],
+   passo(){const h=getH(),q=scn(),z=T('Ora da solo: trova il modo di segnare!'),su=SEL&&SEL.k==='h';
+    if(S.sc===2&&!S.sides.p.prepDone)return{id:'prep',txt:[T('Ti manca Fiato: metti Tenaglia in Preparazione.'),'',z],sel:su?'#abar .prp':hcOf('tenaglia')};
+    if(!hasModF(h,q.serve))return{id:'carta',txt:[[T('Tiri 4, lui marca 5. Tocca Tiro di potenza, poi Lampo.'),T('Tocca Verticalizzazione, poi Morsa: +2 al passaggio.'),T('Tocca Tiro di potenza, poi Lampo: +2 al Tiro.')][S.sc],T('Ancora! Passi 2, lui marca 3: usa la carta.'),z],sel:su?(document.querySelector('.chip.mine.tgt')?chipDi(h.id):'#abar [data-ab]'):hcOf(q.serve)};
+    return S.sc===1?dirPassa('fulmine',T('Ora passa a Fulmine!'),z):dirTira('',z)},
+   fatta:()=>S.sc===1?getH()?.id==='fulmine':S.sides.p.goals>0},
+  {k:'area',n:T('Area tecnica'),bravo:[T('Parata! Non se l\'aspettavano.'),T('Fermati! Era la carta giusta.'),T('Carta scoperta, palla rubata e gol!')],
+   s:[{fiato:2,mano:['uscita'],suo:[['fulmine','ATT']],palla:['a','ATT']},{fiato:2,mano:['uscita','fuori'],suo:[['motorino','CEN'],['fulmine','ATT']],palla:['a','CEN']},{mio:[['tafano','ATT'],['martello','ATT']],suo:[['catena','DIF']],palla:['a','DIF'],loro:'protezione'}],
+   passo(){const p=S.sides.p,su=SEL&&SEL.k==='h',id=S.sc?'fuori':'uscita';
+    if(S.sc===2){
+      const z=S.sides.a.area?T('Ora la carta coperta è loro. Ruba palla e segna!'):T('È scattata: adesso la strada è libera!');
+      if(S.ball.owner==='p')return dirTira('',T('Palla tua: segna!'));
+      const l=getH(),mi=p.field.find(canAct)||p.field[0];return{id:'pr'+mi.id,txt:[S.sides.a.area?T`Falla scattare: tocca ${shortN(l.id)}, poi ${shortN(mi.id)}.`:T`Scattata! Riprova: tocca ${shortN(l.id)}, poi ${shortN(mi.id)}.`,'',z],sel:chipDi(SEL?mi.id:l.id)}}
+    if(askBar()){S.chiesto=true;return{id:'scatta',txt:[S.sc?T('Eccoli! Fai scattare la Contromossa.'):T('Tirano! Fai scattare la Contromossa.'),T('Eccoli! Fai scattare la Contromossa.'),''],sel:'#abar [data-ab]'}}
+    if(S.turn==='a')return{id:'loro',txt:Array(3).fill(T('Attento, tocca a loro…')),fn:null};
+    if(!p.area)return{id:'metti',txt:[S.sc?T('Il Fuorigioco ferma i passaggi: mettilo nell\'Area tecnica.'):T('Stanno per tirare! Tocca Uscita bassa, poi Area tecnica.'),T('Ancora! Vogliono passare in avanti: quale carta li ferma?'),''],sel:su?'#mybar .atec':hcOf(id)};
+    return{id:'fine',txt:[T('Vedono una carta, ma non sanno quale. Premi Fine turno.'),T('Coperta! Premi Fine turno.'),''],sel:'#endbtn'}},
+   fatta:()=>S.sc===2?S.sides.p.goals>0:!!S.fermato}]}
 ];
-function showTip(t){
-  if(window.SIM||TUT.seen[t.k])return false;
-  TUT.seen[t.k]=true;$('coachav').innerHTML=MISTER;$('coachtx').textContent=t.txt;$('coach').classList.add('on');
-  TUT.hl=t.sel?t:null;applyHl();
-  const el=t.sel&&document.querySelector(t.sel()),c=$('coach');c.classList.remove('bot');
-  if(el){const r=el.getBoundingClientRect();if(r.top<innerHeight*.45)c.classList.add('bot')}
-  return true;
+const VERA={n:T('Partita vera'),d:T('Una partita intera, contro una CPU facile.')};
+/* L'Area tecnica c'è nelle partite vere e nella lezione che la spiega. */
+const conArea=()=>S.ctx!=='tut'||conc().k==='area';
+const conc=()=>LEZ[S.lez-1].c[S.con],scn=()=>conc().s[S.sc],rip=()=>conc().k==='fiato'?Math.min(2,S.tn.p-1):S.sc;
+/* Nelle partitelle certe carte vanno in un posto solo, o servono dopo e non si buttano in Preparazione. */
+const lezNo=(c,z)=>{if(!S||S.ctx!=='tut')return false;const q=scn();return!!(q.dove&&q.dove[c.id]&&z&&q.dove[c.id]!==z)||!!(q.mira&&c.id!==q.mira[S.tn.p-1])};
+const lezTieni=c=>S.ctx==='tut'&&(D[c.id].kind==='A'||!!scn().mira&&scn().mira.includes(c.id));
+const lezServe=f=>S.ctx==='tut'&&!!scn().serve&&!hasModF(f,scn().serve);
+function lezione(n,con=0,sc=0,riprova){
+  if(n>3)return partitaVera();
+  const C=LEZ[n-1].c[con],c={...NO_ALTRI,mio:[],...C.s[sc]},mk=id=>({u:uid++,id}),mf=([id,zone])=>({...mk(id),zone,tapped:false,fresh:false,boost:0,age:1,mods:[],lv:0,fo:0});
+  SEL=null;TG={};UNDO=null;pendingAsk=false;$('abar').classList.remove('on');uid=1;NM.a=T('Real Allenamento');SEEN.h.clear();SEEN.f.clear();tkLast='';TUT.hl=null;TUT.k='';clearTimeout(TUT.t);
+  S={sides:{p:mkSide('X','p','4-4-2',[['saetta',1]]),a:mkSide('X','a','4-4-2',[['geometra',1]])},ball:{owner:c.palla[0],zone:c.palla[1],h:null},turn:c.turno||'p',tn:{p:1,a:C.k==='fiato'?0:1},over:false,busy:false,ht:false,v:2,log:[],ctx:'tut',lez:n,con,sc,riprova:!!riprova,aName:NM.a,diff:'normale'};
+  const p=S.sides.p,a=S.sides.a;
+  Object.assign(p,{hand:c.mano.map(mk),field:c.mio.map(mf),deck:(c.mazzo||[]).map(mk),prep:Math.max(2,c.fiato),fiato:c.fiato,prepDone:!c.prep,porta:['geometra','treno','pupo'].map(mk)});
+  Object.assign(a,{hand:[],field:c.suo.map(mf),deck:[],porta:['geometra','treno','pupo'].map(mk)});
+  if(c.loro)a.area=mk(c.loro);
+  p.sti=[];a.sti=[];autoHolder();show('game');render();
+  if(C.k==='ferma'&&(sc||riprova)){const S0=S;setTimeout(()=>{if(S===S0)lezLoro()},pace(1300))}
 }
-function hideTip(){$('coach').classList.remove('on');render()}
+/* Tocca a loro: un tiro o un passaggio da fermare. Se la scelta non basta si riprova lo stesso esercizio, con l'aiuto acceso. */
+async function lezLoro(){
+  const S0=S,h=getH();S.via=1;S.busy=true;render();
+  if(h.zone==='ATT')await shoot('a',h);else await pass('a',h,passOpts('a',h).find(x=>x.kind==='avanti'));
+  if(S!==S0)return;S.busy=false;
+  if(S.ball.owner==='p'&&!S.sides.a.goals){S.fermato=1;render();return}
+  render();await sleep(pace(1100));if(S===S0)passa(()=>lezione(S.lez,S.con,S.sc,true));
+}
+/* Il Mister resta in alto finché l'esercizio non è fatto: niente da chiudere e niente da ricordare. */
+function lezTick(){
+  const C=conc(),c=$('coach'),S0=S,q=rip();
+  if(!S.fatta&&!S.busy&&C.fatta()){S.fatta=1;setTimeout(()=>{if(S===S0)lezAvanti()},pace(S.sides.p.goals?2300:1500))}
+  if(!c.classList.contains('lez')||TUT.S!==S){TUT.S=S;c.className='lez on';$('coachav').innerHTML=MISTER;$('coachx').hidden=false;$('coachno').hidden=true}
+  $('coachtt').textContent=C.n;
+  $('coachpt').innerHTML=[0,1,2].map(k=>`<i${k<q||S.fatta&&k===q?' class="f"':k===q?' class="o"':''}></i>`).join('');
+  const ok=$('coachok');
+  if(S.fatta===2&&!$('sheet').classList.contains('on')){$('coachtx').textContent=LEZ[S.lez-1].fp;ok.hidden=false;ok.textContent=T('Avanti');TUT.fn=lezFine;TUT.hl=null}
+  else if(S.fatta){$('coachtx').textContent=C.bravo[q];ok.hidden=true;TUT.hl=null}
+  else if(S.busy&&!pendingAsk&&(S.turn==='p'||S.chiesto)){TUT.hl=null;ok.hidden=true}
+  else{
+    const p=C.passo(),k=[S.con,S.sc,p.id].join();
+    if(S.giro!==q){S.giro=q;S.aiuto=false}
+    if(k!==TUT.k){TUT.k=k;clearTimeout(TUT.t);if(q&&p.sel&&!S.aiuto)TUT.t=setTimeout(()=>{if(S===S0&&!S.fatta){S.aiuto=true;lezTick()}},q===1?5000:9000)}
+    const tutto=!q||S.aiuto||S.riprova;
+    $('coachtx').textContent=(S.riprova&&!S.aiuto?T('Riprova!')+' ':'')+(p.txt[tutto?0:q]||p.txt[0]);
+    ok.hidden=!p.ok;if(p.ok)ok.textContent=p.ok;TUT.fn=p.fn;TUT.hl=tutto&&p.sel?{sel:p.sel}:null;
+  }
+  applyHl();
+}
+function lezAvanti(){
+  const n=S.lez,L=LEZ[n-1];
+  if(S.sc<conc().s.length-1)return passa(()=>lezione(n,S.con,S.sc+1));
+  if(S.con<L.c.length-1){memo(LAKEY,n+'.'+(S.con+1));return passa(()=>lezione(n,S.con+1))}
+  memo(LKEY,Math.max(lezFatte(),n));memo(LAKEY,'');if(n===3){memo(TKEY,'2');memo('ilmister_gesti','1');memo(NKEY,'area')}
+  lezFine();
+}
+function lezFine(){
+  S.fatta=2;const n=S.lez,L=LEZ[n-1],q=LEZ[n]||VERA;
+  openSheet(L.ft,`<div class="mister">${MISTER}</div><p>${L.fp}</p>`,[{label:n<3?T`Partitella ${n+1}: ${q.n}`:T('Gioca la partita vera'),cls:'good',fn:()=>passa(()=>lezione(n+1))},{label:T('Torna al menu'),cls:'ghost',fn:lezEsci}]);
+}
+function lezEsci(){if(S&&S.busy&&!pendingAsk)return;clearTimeout(TUT.t);pendingAsk=false;SEL=null;closeBar();passa(()=>{S=null;show('start');render()},'home')}
+/* L'ultimo gradino: una partita con le regole vere, dal sorteggio al novantesimo, contro la CPU facile. I consigli arrivano uno per turno. */
+function partitaVera(){
+  lastQuick={k:'A',f:DECKS.A.form};memo(TKEY,'2');memo('ilmister_gesti','1');if(memo(COKEY)!=='no')memo(COKEY,'');
+  startMatch({pk:'A',pForm:DECKS.A.form,ak:'B',aName:T('Real Allenamento'),diff:'facile',plan:'eq',first:'p'});S.guida=1;matchSave();
+}
+/* La prima volta si parte subito, o si riprende da dove si era; dopo si sceglie quale rifare. */
+function lezSheet(){
+  const k=lezFatte(),[an,ac]=(memo(LAKEY)||'').split('.').map(Number),va=n=>lezione(n,n===an?ac||0:0);
+  if(!k&&!tutDone())return passa(()=>va(1));
+  openSheet(T('Impara a giocare'),`<p>${T('Tre partitelle e una partita vera, dal facile al difficile.')}</p>`,[...[...LEZ,VERA].map((l,i)=>({label:`${i+1}. ${l.n}: ${l.d}`,cls:'opz'+(i===k?' sel':''),ico:`<span class="oico ${i<k?'dif':'off'}">${i<k?'✓':i+1}</span>`,fn:()=>passa(()=>va(i+1))})),{label:T('Annulla'),cls:'ghost',fn:()=>{}}]);
+}
+/* Chi ha imparato a giocare prima dell'Area tecnica la scopre alla prima apertura, una volta sola. */
+function novita(){
+  if(window.SIM||!tutDone()||memo(NKEY)==='area')return;memo(NKEY,'area');
+  openSheet(T('Due novità in campo'),`<div class="mister">${MISTER}</div><p>${T('<b>Area tecnica</b>: nascondi una carta a bordo campo e falla scattare quando tocca a loro.')}</p><p>${T('<b>Orgoglio</b>: chi è sotto ha +1 a tutti finché non pareggia.')}</p>`,[{label:T('Prova l\'Area tecnica'),cls:'good',fn:()=>passa(()=>lezione(3,2))},{label:T('Dopo'),cls:'ghost',fn:()=>{}}]);
+}
+/* Consigli nelle partite vere: ognuno una volta sola e al massimo uno per turno. Chi non ha fatto le partitelle riceve solo quelli sulle regole nuove (n). */
+const CONS=[
+ {k:'org',n:1,when:()=>orgoglio(S.sides.p),txt:T('Sei sotto? Scatta l\'Orgoglio: tutti i tuoi hanno +1 finché non pareggi.'),sel:()=>'.sb .tm.me'},
+ {k:'orgA',n:1,when:()=>orgoglio(S.sides.a),txt:T('Sei avanti! Adesso l\'Orgoglio dà +1 a tutti i loro: non ti rilassare.'),sel:()=>'.sb .tm.cpu'},
+ {k:'area',n:1,when:()=>!!S.sides.a.area,txt:T('Hanno una carta coperta: può fermarti. Falla scattare con un giocatore meno importante.'),sel:()=>'#cpubar .atec'},
+ {k:'porta',when:()=>S.sides.p.field.some(f=>canAct(f)&&canShoot('p',f)),txt:T('Se il tiro passa si gira una carta coperta: li salvano solo una Parata! o chi ha Salva sulla linea.'),sel:()=>'#gtop .goal'},
+ {k:'fine',when:()=>!canDoSomething(),txt:T('Non puoi fare altro: premi Fine turno.'),sel:()=>'#endbtn'},
+ {k:'stile',when:()=>stili(S.sides.p).length>0,txt:T('Tre della stessa scuola in campo: si accende il loro stile. Tocca il nome per leggerlo.'),sel:()=>'#gbot .stl'},
+ {k:'intesa',when:()=>S.sides.p.field.some(f=>intesa(S.sides.p,f).length),txt:T('Linea dorata: due della stessa scuola vicini. Chi dei due ha la palla ha +1 Tecnica.'),sel:()=>'#pitch'},
+ {k:'girati',when:()=>S.sides.p.field.some(f=>f.tapped),txt:T('Chi passa, tira o pressa resta girato fino al tuo prossimo turno.'),sel:()=>'#pitch'},
+ {k:'gesti',when:()=>S.tn.p>=2,txt:T('Puoi anche trascinare: le carte in campo, la palla al compagno.'),sel:()=>'.hand'},
+ {k:'reaz',n:1,when:()=>S.tn.p>=2&&puoArea(),txt:T('Metti qui una Parata! o una Reazione: la paghi ora e scatta nel loro turno.'),sel:()=>'#mybar .atec'},
+ {k:'abil',when:()=>S.tn.p>=3,txt:T('Tieni premuto su una carta o un giocatore per leggere cosa sa fare.'),sel:()=>'#pitch'},
+ {k:'ment',when:()=>S.tn.p>=3,txt:T('Con la Mentalità scegli se spingere o difendere, una volta per turno.'),sel:()=>'.ment'}
+];
+function consigli(){
+  if(S.cons===S.tn.p||SEL)return;const solo=memo(TKEY)!=='2';const v=memo(COKEY)||'';if(v==='no')return;
+  const t=CONS.find(t=>(t.n||!solo)&&!v.split(',').includes(t.k)&&t.when());if(!t)return;
+  S.cons=S.tn.p;memo(COKEY,v?v+','+t.k:t.k);showTip(t,true);
+}
+function showTip(t,cons){
+  if(window.SIM)return;
+  const c=$('coach');c.className='on';$('coachav').innerHTML=MISTER;$('coachtt').textContent=T('Il Mister');$('coachpt').innerHTML='';$('coachtx').textContent=t.txt;
+  const ok=$('coachok');ok.hidden=false;ok.textContent=T('Ho capito');$('coachno').hidden=!cons;$('coachx').hidden=true;TUT.fn=null;
+  TUT.hl=t.sel?{sel:t.sel(),when:t.when}:null;applyHl();
+  const el=t.sel&&document.querySelector(t.sel());if(el&&el.getBoundingClientRect().top<innerHeight*.45)c.classList.add('bot');
+}
+const togliCoach=()=>{$('coach').className='';TUT.hl=null;applyHl()};
+function hideTip(){const f=TUT.fn;if(S&&S.ctx==='tut'){f&&f();return}togliCoach();render()}
 function applyHl(){
   document.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));
-  if(!TUT.hl)return;
-  if(!TUT.hl.when()){TUT.hl=null;return}
-  const el=document.querySelector(TUT.hl.sel());if(el)el.classList.add('hl');
+  const h=TUT.hl;if(!h)return;if(h.when&&!h.when()){TUT.hl=null;return}
+  const el=document.querySelector(h.sel);if(el)el.classList.add('hl');
 }
 function tutTick(){
   if(window.SIM||!S||S.over)return;
-  if(S.ctx!=='tut'){if(tutDone()&&myTurn()&&!$('sheet').classList.contains('on'))gestiNuovi();return}
+  if(S.ctx==='tut'){lezTick();return}
   applyHl();
-  if($('coach').classList.contains('on')||$('sheet').classList.contains('on'))return;
-  for(const t of TIPS)if(!TUT.seen[t.k]&&t.when()){showTip(t);break}
+  if(!myTurn()||$('coach').classList.contains('on')||$('sheet').classList.contains('on'))return;
+  if(tutDone()&&!memo('ilmister_gesti'))gestiNuovi();else consigli();
 }
-function gestiNuovi(){try{if(localStorage.getItem('ilmister_gesti'))return;localStorage.setItem('ilmister_gesti','1')}catch(e){return}showTip({k:'gesti',txt:T('Mister, si gioca col pollice! Tocca una carta o un giocatore e sul campo si accende dove può andare. Oppure trascina: le carte in campo, la palla al compagno. Tieni premuto per leggere la scheda.')})}
-function tutEnd(){
-  try{localStorage.setItem('ilmister_gesti','1');localStorage.setItem(TKEY,'1')}catch(e){}
-  $('coach').classList.remove('on');document.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));
-  if(window.SIM)return;
-  const p=S.sides.p.goals,a=S.sides.a.goals;
-  openSheet(T('Partita guidata finita!'),`<div class="mister">${MISTER}</div><p>${T`Risultato: Tu ${p} – ${a} ${esc(NM.a)}. ${p>a?T('Bella vittoria!'):T('Ci rifaremo.')} Ora sai le basi, mister. Il resto lo scopri giocando: le Scuole di gioco, le reazioni, i moduli.`}</p><p>${T`Il mio consiglio: parti con la Carriera, dalla Serie Cadetta.`}</p>`,[{label:T('Inizia la Carriera'),cls:'good',fn:()=>{S=null;carStart()}},{label:T('Torna al menu'),cls:'ghost',fn:()=>{S=null;show('start');render()}}]);
-}
+function gestiNuovi(){memo('ilmister_gesti','1');showTip({txt:T('Mister, si gioca col pollice! Tocca una carta o un giocatore e sul campo si accende dove può andare. Oppure trascina: le carte in campo, la palla al compagno. Tieni premuto per leggere la scheda.')})}
 /* i trofei restano salvati in italiano (la logica controlla 'Promozione'): si traducono solo a schermo */
 const trTrophy=x=>{const m=/^(.+), stagione (\d+)$/.exec(x);return m?T`${T(m[1])}, stagione ${m[2]}`:x};
 function homeRender(){
@@ -2228,8 +2387,8 @@ function homeRender(){
   const cs=$('carsub'),cb=$('cbadge');
   if(cs)cs.textContent=CAR?T`${CAR.team} · ${DIVS[CAR.div].name} · giornata ${Math.min(CAR.round+1,7)} di 7`:T('Dalla Serie Cadetta alla Massima Serie');
   if(cb){cb.hidden=!CAR;if(CAR)cb.innerHTML=`${IC.coin}${CAR.coins}`}
-  const td=tutDone(),tb=$('tutbtn');
-  if(tb){tb.classList.toggle('new',!td);tb.dataset.new=T('Inizia da qui');$('tutttl').textContent=td?T('Partita guidata'):T('Impara a giocare');$('tutsub').textContent=td?T('Rigioca col Mister, che ti rispiega tutto'):T('Il Mister ti spiega tutto mentre giochi')}
+  const td=tutDone(),lf=lezFatte(),tb=$('tutbtn');
+  if(tb){tb.classList.toggle('new',!td);tb.dataset.new=lf?T('Continua'):T('Inizia da qui');$('tutttl').textContent=T('Impara a giocare');$('tutsub').textContent=lf>3||td&&!lf?T('Rigioca le partitelle'):lf===3?T('Ti manca la partita vera'):lf?T`Partitella ${lf+1} di 3`:T('Dal primo tiro a una partita intera')}
   const av=$('tutav');if(av&&!av.innerHTML)av.innerHTML=MISTER;
   const fan=$('fan');if(!fan||fan.dataset.done)return;fan.dataset.done=1;
   fan.innerHTML=['roccia','cannone','fulmine'].map((id,i)=>`<img class="f${(i+1)%3}" src="img/${id}.webp" alt="">`).join('');$('coppa').innerHTML=COPPA;$('palla').innerHTML=BALL('');
@@ -2261,25 +2420,23 @@ function chiedi(t,sub,opz,o={}){return new Promise(res=>{
   SEL={k:'ask',...o,bar:{t,sub,btns:opz.map(b=>({...b,fn:()=>done(b.v)}))}};render();
 })}
 function askP(type,t,opts,att,o){
-  if(S.ctx==='tut')showTip({k:'react',txt:T('Questo è il turno avversario, ma puoi ancora fare qualcosa! Se hai un giocatore non girato nella zona giusta puoi intercettare. Le scritte ti dicono già se ce la fa. Le reazioni si pagano col Fiato che non hai speso nel tuo turno.')});
   const btns=opts.map(x=>({at:x.fs&&x.fs.length===1?'p:'+x.fs[0].u:null,q:x.fs?[x.m,t]:null,label:x.kind==='card'?x.label:`${x.label} (${x.m}${x.m>t?T(', ce la fa'):T(', non basta')})${x.fs&&x.fs.length===1&&has(x.fs[0],'muro')&&!x.fs[0].muro?T(' – Muro, non si gira'):''}`,cls:x.kind==='card'||x.m>t?'good':'',v:x}));
   btns.forEach((b,i)=>{if(opts[i].rr)b.label+=T(' – scivolata da ultimo uomo: 1 volta su 4 è rosso')});
   const ago=(type==='adv'||type==='short')&&!o.carry&&opts.some(x=>x.kind==='int'&&!x.card&&has(x.fs[0],'agonismo')&&!x.fs[0].agoU&&x.m<=t&&x.m+AGO>t);
-  btns.push({label:ago?T('Lascia passare (Agonismo: testa o croce)'):T('Lascia passare'),cls:'ghost',v:null});
+  if(S.ctx!=='tut')btns.push({label:ago?T('Lascia passare (Agonismo: testa o croce)'):T('Lascia passare'),cls:'ghost',v:null});
   const rn=o.recv?D[o.recv.id].name:'';
   const what=type==='shot'?T('Se il tiro passa si gira una carta della tua porta: salvano solo una Parata! o un difensore con Salva sulla linea, altrimenti è gol.'):o.carry||o.onetwo?T('Se passa, avanza con la palla nella zona successiva.'):T`Se passa, la palla arriva a ${rn}.`;
-  const h=getH();return chiedi(type==='shot'?T`${att} tira!`:o.carry?T`${att} prova a saltarti`:o.onetwo?T`${att} fa uno-due`:o.recv?T`${att} passa a ${shortN(o.recv.id)}`:att,`${type==='shot'?T`Tiro ${t}`:T`Tecnica ${t}`}. ${what}`,btns,{da:h?'a:'+h.u:null,verso:o.recv?'a:'+o.recv.u:type==='shot'?'gol:p':null});
+  const h=getH();return chiedi(type==='shot'?T`${att} tira!`:o.carry?T`${att} prova a saltarti`:o.onetwo?T`${att} fa uno-due`:o.recv?T`${att} passa a ${shortN(o.recv.id)}`:att,`${type==='shot'?T`Tiro ${t}`:T`Tecnica ${t}`}.${S.ctx==='tut'?'':' '+what}`,btns,{da:h?'a:'+h.u:null,verso:o.recv?'a:'+o.recv.u:type==='shot'?'gol:p':null});
 }
-const myTurn=()=>S&&S.turn==='p'&&!S.busy&&!S.over;
+const myTurn=()=>S&&S.turn==='p'&&!S.busy&&!S.over&&!S.fatta;// fatta: esercizio finito, in attesa del prossimo
 async function act(fn){UNDO=null;S.busy=true;render();await fn();if(S.over)return;S.busy=false;render()}
 function cardActs(c){
   const sd=S.sides.p,d=D[c.id],my=myTurn(),btns=[],F=n=>!my||sd.fiato<n;
   const h=S.ball.owner==='p'?getH():null,hr=!!h&&my&&canAct(h),ht=h?tec(sd,h):0,hn=h?D[h.id].name:'';
   const add=(label,dis,fn,at,q)=>btns.push({label:q?label+vsT(...q)+(q.mon?T(' · poi testa o croce'):''):label,cls:!q||ce(q)?'good':'',dis,fn,at,q}),no=l=>btns.push({label:l,dis:true});
-  const tutLock=S.ctx==='tut'&&S.tn.p===1&&c.id==='saetta';
   const needH=z=>!hr?(no(z?T`Serve un tuo giocatore pronto con la palla in ${ZN[z]}`:T('Serve un tuo giocatore pronto con la palla')),true):z&&h.zone!==z?(no(T`La palla ce l'ha ${hn}, in ${ZN[h.zone]}: serve in ${ZN[z]}`),true):false;
   const toAtk=(lab,cost,go,kind,flow)=>{const at=sd.field.filter(x=>x.zone==='ATT');if(!at.length)no(T('Serve un tuo compagno in Attacco'));at.forEach(r=>add(T`${lab} ${D[r.id].name} (${cost} Fiato)`,F(cost),()=>act(async()=>{if(await play('p',c,cost))await go(r)}),'p:'+r.u,quota(h,{r,to:'ATT',kind},flow)))};
-  if(d.kind==='G')d.zones.forEach(z=>add(T`Schiera in ${ZN[z]} (${d.cost} Fiato)${zoneFull(sd,z)?T(' – reparto pieno'):''}${tutLock&&z!=='CEN'?T(' – il Mister dice Centrocampo'):''}`,F(d.cost)||zoneFull(sd,z)||(tutLock&&z!=='CEN'),()=>schiera(c,z),'z:'+z));
+  if(d.kind==='G')d.zones.forEach(z=>add(T`Schiera in ${ZN[z]} (${d.cost} Fiato)${zoneFull(sd,z)?T(' – reparto pieno'):''}`,F(d.cost)||zoneFull(sd,z)||lezNo(c,z),()=>schiera(c,z),'z:'+z));
   else if(d.kind==='P')add(sd.keeper?T`Sostituisci ${D[sd.keeper].name} in porta (${d.cost} Fiato)`:T`Metti in porta (${d.cost} Fiato)`,F(d.cost),()=>{UNDO=null;playP('p',c);render()},'gol:p');
   else if(c.id==='lancio'){if(!needH('DIF')){if(has(h,'semplice'))no(T`${hn} gioca semplice: niente lanci`);else toAtk(T('Lancio per'),2,r=>pass('p',h,{r,to:'ATT',kind:'lancio'}),'lancio','long')}}
   else if(c.id==='filtrante'){if(!needH('CEN')){if(has(h,'semplice'))no(T`${hn} gioca semplice: niente filtranti`);else toAtk(T('Filtrante per'),2,r=>pass('p',h,{r,to:'ATT',kind:'avanti'},{flow:'filtr'}),'avanti','filtr')}}
@@ -2312,6 +2469,7 @@ function cardActs(c){
   else if(c.id==='taglio'){const fr=sd.field.filter(x=>x.fresh);if(!fr.length)no(T('Nessun giocatore appena schierato'));fr.forEach(x=>add(T`${D[x.id].name} gioca subito (1 Fiato)`,F(1),()=>act(async()=>{if(await play('p',c,1)){x.fresh=false;log(T`Tu: Taglio in area, ${D[x.id].name} è subito in partita.`)}}),'p:'+x.u))}
   else if(c.id==='contropiedeA'){if(!sd.stole&&!sd.ripresa)no(T('Solo se hai appena recuperato palla'));else if(!needH()){if(h.zone==='ATT')no(T('Sei già in Attacco: tira!'));else if(zoneFull(sd,nxt(h.zone)))no(T`${ZN[nxt(h.zone)]}: reparto pieno`);else add(T`${hn} parte in contropiede verso ${ZN[nxt(h.zone)]} (1 Fiato)`,F(1),()=>act(async()=>{if(await play('p',c,1)){h.zone=nxt(h.zone);S.ball={owner:'p',zone:h.zone,h:h.u};log(T`Tu: Contropiede! ${hn} vola in ${ZN[h.zone]}.`)}}),'z:'+nxt(h.zone))}}
   else if(c.id==='stretta'){const os=S.sides.a.field;if(!os.length)no(T('Nessun avversario in campo'));os.forEach(x=>add(T`Su ${D[x.id].name}: −1 Tecnica e Tiro (1 Fiato)${x.stretta?T(' – già marcato'):''}`,F(1)||!!x.stretta,()=>act(async()=>{if(await play('p',c,1)){x.stretta=true;log(T`Tu: Marcatura stretta su ${D[x.id].name}, −1 Tecnica e Tiro fino al tuo prossimo turno.`)}}),'a:'+x.u))}
+  else if(eRea(c.id)&&conArea()){if(my&&S.tn.a>=8)no(T('È tardi: gli avversari non hanno più turni'));else add(T`Metti nell'Area tecnica (${d.cost} Fiato)`+(sd.area?T`, al posto di ${D[sd.area.id].name}`:''),F(d.cost),()=>inAreaC(c),'tec')}
   else no(d.parata?T('Parata!: si gioca da sola nel turno avversario, contro un tiro'):T('Reazione: si gioca da sola nel turno avversario, quando serve'));
   return btns;
 }
@@ -2329,7 +2487,7 @@ function fieldActs(f){
   const ricevi=()=>{const h=S.ball.owner==='p'?getH():null;if(!h||!canAct(h)||!canPass('p',h))return;const l=passOpts('p',h).filter(x=>x.r===f);if(l.length){note=T`La palla ce l'ha ${shortN(h.id)}: puoi fartela passare.`;l.forEach(x=>btns.push(passBtn(h,x)))}};
   if(!canAct(f)){note=f.tapped?(f.tired?T('È stanco: resta girato fino al prossimo turno.'):T('È girato: giocherà dal prossimo turno.')):T('Appena schierato: gioca dal prossimo turno.');if(hold)note+=T(' Intanto tiene la palla: occhio al pressing.');else ricevi();return{btns,note}}
   if(hold){
-    if(canShoot('p',f)){const t=shotVal('p',f),k=riskOf('p',f,opp(f.zone),{shot:true,noInt:has(f,'giro')||hasModF(f,'giroA')}),por=parVal(S.sides.a,opp(f.zone),has(f,'giro')||hasModF(f,'giroA'))>=k;btns.push({label:T`Tira${f.zone==='CEN'?T(' da fuori'):''} · Tiro ${t} contro ${por?T('Parata'):T('Marcatura')} ${k}`,cls:t>=k?'good':'',q:conPalla([t,k]),at:'gol:a',big:true,fn:()=>act(()=>shoot('p',f))})}
+    if(canShoot('p',f)){const t=shotVal('p',f),k=riskOf('p',f,opp(f.zone),{shot:true,noInt:has(f,'giro')||hasModF(f,'giroA')}),por=parVal(S.sides.a,opp(f.zone),has(f,'giro')||hasModF(f,'giroA'))>=k;btns.push({dis:lezServe(f),label:T`Tira${f.zone==='CEN'?T(' da fuori'):''} · Tiro ${t} contro ${por?T('Parata'):T('Marcatura')} ${k}`,cls:t>=k?'good':'',q:conPalla([t,k]),at:'gol:a',big:true,fn:()=>act(()=>shoot('p',f))})}
     if(f.slow&&has(f,'specchia'))note=T('Si specchia: in questo turno non può passare.');
     else{const ord={inser:0,avanti:1,cross:1,lancio:0,unodue:2,corto:3};
       passOpts('p',f).sort((a,b)=>ord[a.kind]-ord[b.kind]||(a.tacco?1:0)-(b.tacco?1:0)).forEach(x=>btns.push(passBtn(f,x,'p:'+x.r.u)))}
@@ -2344,11 +2502,11 @@ function fieldActs(f){
   return{btns,note};
 }
 function fieldSheet(u,mine){
-  closeBar();const s=mine?'p':'a',sd=S.sides[s],f=sd.field.find(x=>x.u===u);if(!f)return;const d=D[f.id];
+  if(S.ctx==='tut'&&!myTurn())return;closeBar();const s=mine?'p':'a',sd=S.sides[s],f=sd.field.find(x=>x.u===u);if(!f)return;const d=D[f.id];
   let btns=[],note='';
   if(mine&&myTurn())({btns,note}=fieldActs(f));
   btns.push({label:T('Chiudi'),cls:'ghost',fn:()=>{}});
-  openSheet(d.name,`${fullCard(f.id,f,sd)}<p class="now">${T`In ${ZN[f.zone]}${f.tapped?T(' · girato'):''}${f.fresh?T(' · appena schierato'):''}${f.wear?T` · contrasto −${f.wear}`:''}${f.yc?T(' · ammonito'):''}${f.luna?T(' · non è in giornata'):''}${f.fo?' · '+foTxt(f.fo):''}${(()=>{const it=intesa(sd,f);return it.length?T` · intesa con ${it.map(x=>esc(shortN(x.id))).join(T(' e '))}: +1 Tecnica`:''})()}${stili(sd).map(k=>T` · stile ${k} acceso`).join('')}`}</p>${note?`<p><b>${note}</b></p>`:''}${amiciHTML(f.id,mine?miei():sd.field.map(x=>x.id),inCampo(sd),{nota:mine?T('già in campo'):'',niente:!mine})}`,btns);
+  openSheet(d.name,`${fullCard(f.id,f,sd)}<p class="now">${T`In ${ZN[f.zone]}${f.tapped?T(' · girato'):''}${f.fresh?T(' · appena schierato'):''}${f.wear?T` · contrasto −${f.wear}`:''}${f.yc?T(' · ammonito'):''}${f.luna?T(' · non è in giornata'):''}${f.fo?' · '+foTxt(f.fo):''}${(()=>{const it=intesa(sd,f);return it.length?T` · intesa con ${it.map(x=>esc(shortN(x.id))).join(T(' e '))}: +1 Tecnica`:''})()}${stili(sd).map(k=>T` · stile ${k} acceso`).join('')}${orgoglio(sd)?T(' · orgoglio: +1 a tutto'):''}`}</p>${note?`<p><b>${note}</b></p>`:''}${amiciHTML(f.id,mine?miei():sd.field.map(x=>x.id),inCampo(sd),{nota:mine?T('già in campo'):'',niente:!mine})}`,btns);
 }
 /* ---------- grafica: icone e illustrazioni generate ---------- */
 const svgI=p=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
@@ -2433,18 +2591,17 @@ function toggleSnd(){SND.on=!SND.on;try{localStorage.setItem('ilmister_suoni',SN
 /* ---------- partita salvata: si riprende se il telefono chiude l'app ---------- */
 const MKEY='ilmister_partita_v1';
 let lastQuick=null;
-function matchSave(){if(window.SIM||!S||S.over||S.turn!=='p'||S.busy||pendingAsk)return;try{localStorage.setItem(MKEY,JSON.stringify({S,uid,tut:TUT.seen,quick:lastQuick}))}catch(e){}}
+function matchSave(){if(window.SIM||!S||S.ctx==='tut'||S.over||S.turn!=='p'||S.busy||pendingAsk)return;try{localStorage.setItem(MKEY,JSON.stringify({S,uid,quick:lastQuick}))}catch(e){}}
 function matchClear(){try{localStorage.removeItem(MKEY)}catch(e){}}
-function matchLoad(){try{const t=localStorage.getItem(MKEY);const d=t&&JSON.parse(t);return d&&d.S&&!d.S.over&&d.S.sides&&d.S.sides.p&&d.S.sides.p.mods?d:null}catch(e){return null}}
+function matchLoad(){try{const t=localStorage.getItem(MKEY);const d=t&&JSON.parse(t);return d&&d.S&&!d.S.over&&d.S.ctx!=='tut'&&d.S.sides&&d.S.sides.p&&d.S.sides.p.mods?d:null}catch(e){return null}}
 function resumeRender(){
   const el=$('resume');if(!el)return;const d=matchLoad();
-  el.innerHTML=d?`<button class="mbtn rsm" data-ui="resume"><span class="ico">${IC.play}</span><span class="t">${T`<b>Riprendi la partita</b><small>${d.S.ctx==='car'?T('Carriera'):d.S.ctx==='tut'?T('Partita guidata'):T('Partita veloce')} · ${d.S.sides.p.goals}–${d.S.sides.a.goals} con ${esc(d.S.aName||'CPU')} · turno ${Math.max(d.S.tn.p,d.S.tn.a)}/8</small>`}</span></button>`:'';
+  el.innerHTML=d?`<button class="mbtn rsm" data-ui="resume"><span class="ico">${IC.play}</span><span class="t">${T`<b>Riprendi la partita</b><small>${d.S.ctx==='car'?T('Carriera'):T('Partita veloce')} · ${d.S.sides.p.goals}–${d.S.sides.a.goals} con ${esc(d.S.aName||'CPU')} · turno ${Math.max(d.S.tn.p,d.S.tn.a)}/8</small>`}</span></button>`:'';
 }
 function resumeMatch(){
   const d=matchLoad();if(!d){resumeRender();return}
   S=d.S;uid=Math.max(d.uid||0,999);NM.a=S.aName||'CPU';S.busy=false;lastQuick=d.quick||null;
   for(const k of['p','a']){const q=S.sides[k];if(!q.sti)q.sti=stili(q)}// partite salvate prima della 0.6
-  if(S.ctx==='tut'){TUT.seen=d.tut||{};TUT.hl=null}
   if(S.ctx==='car')carLoad();
   SEEN.h.clear();SEEN.f.clear();
   show('game');render();if(S.turn==='a')runAI();
@@ -2463,6 +2620,7 @@ function rulesSheet(){openSheet(T('Come si gioca'),`<ul class="rules">
   <li>${T`<b>Piano partita</b>: prima del fischio scegli come vuoi la mano iniziale. Equilibrato: 1 difensore, 1 centrocampista e 1 attaccante. Attacco: 2 attaccanti, 1 centrocampista e 1 difensore. Difesa: 2 difensori, 1 centrocampista e 1 attaccante. Vale se il mazzo ha quelle carte; il resto arriva a caso.`}</li>
   <li>${T`<b>Zona Cesarini</b>: nel tuo ultimo turno chi schieri gioca subito, così hai ancora una vera occasione. Se chiudi l'ultimo turno con mosse ancora possibili, il gioco ti chiede conferma.`}</li>
   <li>${T`<b>Dopo un gol</b> la palla riparte a centrocampo per chi l'ha subito, e fino al suo turno nessuno può pressarla: si segna al massimo un gol per turno.`}</li>
+  <li>${T`<b>Orgoglio</b>: finché una squadra è sotto, tutti i suoi giocatori hanno +1 a Tecnica, Marcatura e Tiro. E quando subisce un gol che la lascia sotto, pesca subito 1 carta e nel turno dopo ha +1 Fiato. Accanto al nome compare un <b>+1</b>.`}</li>
   <li>${T`<b>Portiere</b>: ogni squadra ne ha sempre uno in porta dall'inizio, senza spendere Fiato, e nel mazzo ce n'è uno solo. Un tiro più debole della sua Parata lo ferma da solo. Se nessuno può murare, esce sui piedi di chi tira e vale <b>+2</b>. Il tiro a giro gli toglie questo bonus. I portieri forti hanno anche un'abilità.`}</li>
   <li>${T`<b>Fiato</b> (i pallini verdi): parti con 2. A ogni turno puoi mettere 1 carta in Preparazione: +1 Fiato da subito e per sempre.`}</li>
   <li>${T`I giocatori appena schierati (bordo tratteggiato) giocano dal turno dopo, salvo Scatto o se ricevono un passaggio.`}</li>
@@ -2477,7 +2635,8 @@ function rulesSheet(){openSheet(T('Come si gioca'),`<ul class="rules">
   <li>${T`<b>Combo</b>: certe abilità si aiutano, per esempio Cross e Colpo di testa. Quando scegli un giocatore, chi si trova bene con lui ha una stellina; quando la combo riesce, il suo nome appare a schermo.`}</li>
   <li>${T`<b>Stato di forma</b> (Carriera): prima di ogni giornata alcuni giocatori sono ▲ in forma (+1 al punto forte, cioè al loro valore più alto) e altri ▼ fuori forma (−1). Chi ha segnato, murato un tiro o salvato sulla linea parte in forma; chi rientra da infortunio o squalifica parte fuori forma. Lo vedi nella schermata della giornata, nella Rosa e sulle carte. Anche le squadre della CPU hanno giocatori in forma e fuori forma.`}</li>
   <li>${T`<b>Logoramento</b>: chi mura un tiro si stanca e perde 1 Marcatura fino all'intervallo (nel secondo tempo fino alla fine). Contro un grande difensore, insistere paga.`}</li>
-  <li>${T`<b>Carte giocata</b> (Velo, Tiro a giro, Gegenpressing…) le dai a un tuo giocatore e valgono per la sua prossima azione; Lancio lungo, Filtrante, Cross, Uno-due e Tunnel sono passaggi o dribbling da giocare subito. Le <b>reazioni</b> compaiono da sole nel turno avversario e si pagano col Fiato che non hai speso.`}</li>
+  <li>${T`<b>Carte giocata</b> (Velo, Tiro a giro, Gegenpressing…) le dai a un tuo giocatore e valgono per la sua prossima azione; Lancio lungo, Filtrante, Cross, Uno-due e Tunnel sono passaggi o dribbling da giocare subito. Le <b>reazioni</b> in mano compaiono da sole nel turno avversario e si pagano col Fiato che non hai speso.`}</li>
+  <li>${T`<b>Area tecnica</b>: a bordo campo c'è posto per una carta coperta, la <b>Contromossa</b>. Nel tuo turno ci metti una Parata! o una Reazione e la paghi subito: resta pronta finché non la usi, senza altro Fiato. L'avversario vede che c'è, ma non qual è. Se ne metti un'altra, la prima torna in mano.`}</li>
   <li>${T`<b>Cartellini</b>: falli tattici e scivolate sbagliate danno il giallo; due gialli e il giocatore è espulso. La <b>scivolata da ultimo uomo</b> (nella tua Difesa, contro un tiro) è rischiosa: 1 volta su 4 è rosso diretto. Se aveva preso la palla l'arbitro fischia fallo e la palla resta a chi attaccava; se non l'aveva presa, si gioca il vantaggio.`}</li>
   <li>${T`<b>Infortuni</b>: chi subisce un contrasto (pressing, scivolata riuscita o fallo tattico), 1 volta su 10 si fa male ed esce. La sua squadra pesca subito una carta. I portieri non si fanno mai male.`}</li>
   <li>${T`<b>Il mazzo</b> (Carriera): da 25 a 30 carte più il portiere, con 12-20 giocatori e al massimo 4 Parate. Di ogni carta puoi mettere 2 copie, delle epiche 1 sola. Gli ingaggi dei giocatori non possono superare il tetto della serie. Se non vuoi farlo tu, nella Rosa c'è <b>Ci pensa il Mister</b>.`}</li>
@@ -2487,7 +2646,7 @@ function rulesSheet(){openSheet(T('Come si gioca'),`<ul class="rules">
 function abilSheet(){openSheet(T('Abilità dei giocatori'),`<p>${T`Ogni giocatore ha da 1 a 3 abilità. Le più difficili richiedono un valore minimo: per questo un mediano di rottura non farà mai un tunnel.`}</p>${Object.entries(FAMN).map(([k,n])=>`<h3 class="sec2">${n}</h3><ul class="rules">${Object.values(ABIL).filter(a=>a.f===k).map(a=>`<li><b>${esc(a.n)}</b>${a.r?T` (${a.r.t?T('Tecnica ')+a.r.t:a.r.s?T('Tiro ')+a.r.s:T('Marcatura ')+a.r.m} o più)`:''}: ${esc(a.d)}</li>`).join('')}</ul>`).join('')}`,[{label:T('Chiudi'),cls:'ghost',fn:()=>{}}])}
 function infoSheet(s){
   const sd=S.sides[s],me=s==='p',F=FORMS[sd.form];
-  openSheet(me?T('La tua squadra'):NM.a,`<dl class="kv">${me?'':`<dt>${T`Difficoltà`}</dt><dd>${DIFN[S.diff||'normale']}</dd>`}<dt>${T`Modulo`}</dt><dd>${T`${esc(F.name)} (max ${F.lim.DIF}-${F.lim.CEN}-${F.lim.ATT}). ${esc(F.text)}`}</dd><dt>${T`Mentalità`}</dt><dd>${MENT[sd.ment]}</dd><dt>${T`Stile`}</dt><dd>${(()=>{const n=contaS(sd),on=stili(sd),q=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];return on.length?on.map(k=>`<b>${esc(k)}</b>: ${esc(STILI[k])}.`).join('<br>'):q?T`Nessuno acceso. ${esc(q)}: ${n[q]} giocatori su ${STILE_N}.`:T`Nessuno acceso: servono ${STILE_N} giocatori della stessa scuola in campo.`})()}</dd><dt>${T`Fiato`}</dt><dd>${T`${sd.fiato} su ${sd.prep}${me?(sd.prepDone?T(' · Preparazione già fatta'):T(' · puoi ancora mettere 1 carta in Preparazione')):''}`}</dd><dt>${T`Porta`}</dt><dd>${T`${sd.porta.length} carte coperte`}</dd><dt>${T`Portiere`}</dt><dd>${sd.keeper?`${esc(D[sd.keeper].name)}. ${T`Parata ${D[sd.keeper].par}: ferma da solo i tiri più deboli.`} ${esc(D[sd.keeper].text)}`:T('nessuno')}</dd><dt>${T`In mano`}</dt><dd>${T`${sd.hand.length} carte`}</dd><dt>${T`Mazzo`}</dt><dd>${T`${sd.deck.length} carte`}</dd>${me&&sd.field.some(f=>(f.mods||[]).length)?`<dt>${T`Giocate pronte`}</dt><dd>${sd.field.flatMap(f=>(f.mods||[]).map(m=>esc(D[m].name)+' per '+esc(shortN(f.id)))).join(', ')}</dd>`:''}</dl>`,[{label:T('Stili e combo'),fn:()=>setTimeout(comboSheet,30)},{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);
+  openSheet(me?T('La tua squadra'):NM.a,`<dl class="kv">${me?'':`<dt>${T`Difficoltà`}</dt><dd>${DIFN[S.diff||'normale']}</dd>`}<dt>${T`Modulo`}</dt><dd>${T`${esc(F.name)} (max ${F.lim.DIF}-${F.lim.CEN}-${F.lim.ATT}). ${esc(F.text)}`}</dd><dt>${T`Mentalità`}</dt><dd>${MENT[sd.ment]}</dd>${orgoglio(sd)?`<dt>${T('Orgoglio')}</dt><dd>${T('Sotto nel punteggio: +1 a Tecnica, Marcatura e Tiro finché non pareggia.')}</dd>`:''}<dt>${T`Stile`}</dt><dd>${(()=>{const n=contaS(sd),on=stili(sd),q=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];return on.length?on.map(k=>`<b>${esc(k)}</b>: ${esc(STILI[k])}.`).join('<br>'):q?T`Nessuno acceso. ${esc(q)}: ${n[q]} giocatori su ${STILE_N}.`:T`Nessuno acceso: servono ${STILE_N} giocatori della stessa scuola in campo.`})()}</dd><dt>${T`Fiato`}</dt><dd>${T`${sd.fiato} su ${sd.prep}${me?(sd.prepDone?T(' · Preparazione già fatta'):T(' · puoi ancora mettere 1 carta in Preparazione')):''}`}</dd><dt>${T`Porta`}</dt><dd>${T`${sd.porta.length} carte coperte`}</dd><dt>${T`Portiere`}</dt><dd>${sd.keeper?`${esc(D[sd.keeper].name)}. ${T`Parata ${D[sd.keeper].par}: ferma da solo i tiri più deboli.`} ${esc(D[sd.keeper].text)}`:T('nessuno')}</dd><dt>${T`In mano`}</dt><dd>${T`${sd.hand.length} carte`}</dd><dt>${T`Mazzo`}</dt><dd>${T`${sd.deck.length} carte`}</dd>${me&&sd.field.some(f=>(f.mods||[]).length)?`<dt>${T`Giocate pronte`}</dt><dd>${sd.field.flatMap(f=>(f.mods||[]).map(m=>esc(D[m].name)+' per '+esc(shortN(f.id)))).join(', ')}</dd>`:''}</dl>`,[{label:T('Stili e combo'),fn:()=>setTimeout(comboSheet,30)},{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);
 }
 function mentSheet(){
   if(!myTurn())return;const p=S.sides.p,fatta=mentFatta(),o=(k,l)=>({dis:fatta&&p.ment!==k,label:l+(p.ment===k?T(' (attuale)'):''),cls:'opz'+(p.ment===k?' sel':''),ico:`<span class="oico ${k}">${{dif:IC.scudo,eq:IC.pari,off:IC.su}[k]}</span>`,fn:()=>setMent(k)});
@@ -2515,7 +2674,7 @@ function confirmQuit(){
 }
 function quitMatch(){
   if(!S)return;closeBar();const ctx=S.ctx;S.over=true;matchClear();
-  $('coach').classList.remove('on');document.querySelectorAll('.hl').forEach(x=>x.classList.remove('hl'));
+  if(!window.SIM)togliCoach();
   if(ctx==='car'){const out=S.sides.p.out;S=null;passa(()=>carAfterMatch(0,3,out));return}
   passa(()=>{S=null;show('start');render()});
 }
@@ -2524,6 +2683,7 @@ function appBack(){
   if(SB){SB.fase==='fine'?sbChiudi():sbFine();return'closed'}
   if(askBar())return'busy';
   if(barOpen()){closeBar();render();return'closed'}
+  if(S&&S.ctx==='tut'){lezEsci();return'closed'}
   if($('coach').classList.contains('on')){hideTip();return'closed'}
   const v=document.body.dataset.view;
   if(v==='game'){if(S&&!S.over)pauseMenu();else passa(()=>{S=null;show('start');render()});return'closed'}
@@ -2548,11 +2708,13 @@ function uiClick(k){
   if(k==='rules'){rulesSheet();return}
   if(k==='resume'){passa(resumeMatch);return}
   if(k==='quick'){deckSheet();return}
-  if(!S)return;
+  if(k==='area-p'&&S&&S.ctx==='tut'){if(!askBar()&&puoArea())areaTap('p');return}
+  if(!S||S.ctx==='tut')return;
   if(k==='menu'){if(askBar())say(T('Prima scegli come rispondere all\'azione.'));else pauseMenu()}
   else if(k==='log')logSheet();
   else if(k==='ment')mentSheet();
   else if(k==='info-a'||k==='info-p')infoSheet(k.slice(5));
+  else if(k==='area-a'||k==='area-p'){if(!askBar())areaTap(k.slice(5))}
 }
 
 
@@ -2574,6 +2736,14 @@ function moneta(f,side,testa){
   el.classList.add('on');fx('card');
   return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(tm);el.classList.remove('on');duel.skip=null;setTimeout(res,140)};const tm=setTimeout(fin,SPD.fast?1100:1900);duel.skip=fin});
 }
+/* La Contromossa si gira davanti a tutti prima di avere effetto. */
+function gira(side,c){
+  if(window.SIM||!$('duel'))return Promise.resolve();
+  const el=$('duel');fx('turn',side);try{navigator.vibrate&&SND.on&&navigator.vibrate([12,60,24])}catch(e){}
+  el.innerHTML=`<div class="dl cm ${side==='p'?'good':'bad'}"><div class="dl-k">${T('Area tecnica')} · ${side==='p'?T('Tu'):esc(NM.a)}</div><div class="cm-c"><i class="dorso"></i><span class="cm-f">${art(c.id)}</span></div><div class="dl-r">${T('Contromossa!')}<small>${esc(D[c.id].name)}</small></div></div>`;
+  el.classList.add('on');
+  return new Promise(res=>{let done=false;const fin=()=>{if(done)return;done=true;clearTimeout(tm);el.classList.remove('on');duel.skip=null;setTimeout(res,140)};const tm=setTimeout(fin,SPD.fast?1200:2000);duel.skip=fin});
+}
 function duel(k,A,B,winA,txt,good){
   if(window.SIM||!$('duel'))return Promise.resolve();
   const el=$('duel');
@@ -2592,7 +2762,7 @@ const vsT=(t,k)=>T` · ${t} contro ${k||T('nessuno')}`;
 /* I due numeri di un passaggio: quanto vale e il miglior intercetto possibile. */
 const quota=(f,x,flow)=>{const z=izOf(f,x,flow),o={flow,noInt:x.tacco||hasModF(f,'velo'),noTop:hasModF(f,'cambiogioco')},t=passVal('p',f,x)+(hasModF(f,'verticale')?2:0),k=riskOf('p',f,z,o);
   return Object.assign(conPalla([t,k]),{cmb:(c=>c&&COMBO[c[0]].n)(comboDi(S.sides.p,f,x,flow)[0]),mon:t>=k&&agoDi(S.sides.a,z,f,t,o).length>0})};
-const passBtn=(h,x,at)=>{const flow=flowOf(h,x),q=quota(h,x,flow);return{label:passLbl(x,flow)+vsT(...q)+(q.mon?T(' · poi testa o croce'):'')+(q.cmb?' · '+q.cmb:''),cls:ce(q)?'good':'',q,at,pas:true,fn:()=>act(()=>pass('p',h,x))}};
+const passBtn=(h,x,at)=>{const flow=flowOf(h,x),q=quota(h,x,flow);return{label:passLbl(x,flow)+vsT(...q)+(q.mon?T(' · poi testa o croce'):'')+(q.cmb?' · '+q.cmb:''),cls:ce(q)?'good':'',q,at,pas:true,dis:lezServe(h),fn:()=>act(()=>pass('p',h,x))}};
 function mosse(){
   const sd=S.sides.p;
   if(SEL.k==='ask')return SEL.bar;
@@ -2601,18 +2771,19 @@ function mosse(){
     if(d.kind==='G')sub=sd.fiato<d.cost?T`Costa ${d.cost} Fiato e ne hai ${sd.fiato}: puoi metterla in Preparazione.`:ok.length?T`Costa ${d.cost} Fiato. Tocca un <b>+</b> o trascinala in campo.`:T('I suoi reparti sono pieni: puoi metterla in Preparazione.');
     else if(d.kind==='P')sub=T`Portiere · costa ${d.cost} Fiato.`;
     else{const no=btns.find(b=>b.dis&&!b.fn),nt=new Set(ok.filter(b=>b.at).map(b=>b.at)).size;sub=esc(d.text)+(ok.length?nt>1?T(' <b>Tocca un bersaglio acceso.</b>'):'':` <b>${esc(no?no.label:T`Costa ${d.cost} Fiato e ne hai ${sd.fiato}.`)}</b>`)}
-    return{t:d.name,sub,btns,mini:true,extra:[{label:T('Preparazione'),sm:T('+1 Fiato'),cls:'prp',dis:sd.prepDone,fn:()=>preparaC(c)}],inf:()=>handSheet(c.u),corto:d.kind==='A'?T('Gioca'):d.kind==='P'?T('In porta'):T('Schiera'),costo:d.cost};
+    return{t:d.name,sub,btns,mini:true,extra:S.ctx==='tut'&&(sd.prepDone||lezTieni(c))?[]:[{label:T('Preparazione'),sm:T('+1 Fiato'),cls:'prp',dis:sd.prepDone,fn:()=>preparaC(c)}],inf:()=>handSheet(c.u),lungo:d.kind==='A'&&d.text.length>56,corto:eRea(c.id)?T('Coperta'):d.kind==='A'?T('Gioca'):d.kind==='P'?T('In porta'):T('Schiera'),costo:d.cost};
   }
   if(SEL.k==='z'){
     const z=SEL.z,n=sd.field.filter(f=>f.zone===z).length,lim=FORMS[sd.form].lim[z];
     return{t:T`Schiera in ${ZN[z]}`,sub:T`<b>Tocca una carta accesa.</b> Posti liberi ${lim-n} su ${lim}, hai ${sd.fiato} Fiato.`,btns:sd.hand.filter(c=>fitsZ(c,z)).map(c=>({label:D[c.id].name,at:'h:'+c.u,fn:()=>schiera(c,z)})),mini:true,x:true};
   }
+  if(SEL.k==='tec')return{t:T('Area tecnica'),sub:T('<b>Tocca una carta accesa.</b> La paghi adesso e resta coperta: scatta quando vuoi tu, nel loro turno.'),btns:sd.hand.filter(c=>areaOK(sd,c)).map(c=>({label:D[c.id].name,at:'h:'+c.u,fn:()=>inAreaC(c)})),mini:true,x:true};
   if(SEL.k==='t'){
     const tg=getH();
     return{t:D[tg.id].name,sub:T('Scegli chi lo pressa: la tua Marcatura contro la sua Tecnica.'),btns:sd.field.filter(f=>canAct(f)&&canPress('p',f)).map(f=>{const m=mar(sd,f,true)+(hasModF(f,'gegen')?2:0),need=pressNeed(S.sides.a,tg);return{label:T`Pressa con ${shortN(f.id)}${vsT(m,need)}`,q:[m,need],cls:m>need?'good':'',at:'p:'+f.u,fn:()=>act(()=>press('p',f,tg))}}),x:true,inf:()=>fieldSheet(tg.u,false)};
   }
   const f=sd.field.find(x=>x.u===SEL.u),{btns,note}=fieldActs(f),np=btns.filter(b=>b.pas&&b.at).length;
-  return{t:D[f.id].name,sub:note?esc(note):np>1?T('<b>Tocca un compagno acceso</b> per passargliela. I numeri: la tua Tecnica, col bonus del passaggio, contro la loro Marcatura.'):T`Tecnica ${tec(sd,f)} · Marcatura ${mar(sd,f,false)} · Tiro ${tir(sd,f)}. Scegli la mossa.`,btns,x:true,inf:()=>fieldSheet(f.u,true)};
+  return{t:D[f.id].name,sub:S.ctx==='tut'?'':note?esc(note):np>1?T('<b>Tocca un compagno acceso</b> per passargliela. I numeri: la tua Tecnica, col bonus del passaggio, contro la loro Marcatura.'):T`Tecnica ${tec(sd,f)} · Marcatura ${mar(sd,f,false)} · Tiro ${tir(sd,f)}. Scegli la mossa.`,btns,x:true,inf:()=>fieldSheet(f.u,true)};
 }
 /* La barra mostra le mosse senza bersaglio, quelle grosse (tiro, dribbling, pressing) e, se il bersaglio è uno solo, anche quella. */
 function barra(){
@@ -2620,22 +2791,22 @@ function barra(){
   const m=mosse(),ok=m.btns.filter(b=>!b.dis);TG={};
   for(const b of ok)if(b.at)(TG[b.at]=TG[b.at]||[]).push(b);
   const nt=Object.keys(TG).length,due=SEL.at&&TG[SEL.at];
-  const vis=due||(SEL.k==='ask'?m.btns:ok.filter(b=>!b.at||b.big||(nt===1&&SEL.k!=='z')));
+  const vis=due||(SEL.k==='ask'?m.btns:ok.filter(b=>!b.at||b.big||(nt===1&&SEL.k!=='z'&&SEL.k!=='tec')));
   const all=[...vis.map(b=>m.corto&&!due?{...b,label:m.corto,sm:T`${m.costo} Fiato`}:b),...(due?[]:m.extra||[])];abFns=all.map(b=>b.fn);abFns.inf=m.inf;
   if(window.SIM||!el)return;
 const inf=m.inf&&!due?`<button class="ab-x" data-ab="inf" aria-label="${T('Scheda')}">${IC.info}</button>`:'';
   el.innerHTML=`<div class="ab-h"><div><b${m.mini?kW(m.t,innerWidth<350?9:12):''}>${esc(m.t)}</b><small>${due?T('Scegli come.'):m.sub}</small></div>${m.mini?'':inf}${m.x||due?`<button class="ab-x" data-abx aria-label="${T`Chiudi`}">✕</button>`:''}</div>${all.length?`<div class="ab-b">${all.map((b,i)=>`<button data-ab="${i}" class="${b.cls||''}" ${b.dis?'disabled':''}>${esc(b.label)}${b.sm?`<small>${esc(b.sm)}</small>`:''}</button>`).join('')}</div>`:''}${m.mini?inf:''}`;
-  el.className='abar on'+(m.mini&&!due?' mini':'')+(SEL.k==='ask'?' ask':'');
+  el.className='abar on'+(m.mini&&!due?' mini'+(all.length>1&&m.lungo?' lungo':''):'')+(SEL.k==='ask'?' ask':'');
 }
-function closeBar(){if(SEL&&SEL.k==='ask')return;SEL=null;TG={};const el=$('abar');if(el&&!window.SIM)el.classList.remove('on')}
+function closeBar(){if(SEL&&SEL.k==='ask')return;SEL=null;TG={};abFns=[];const el=$('abar');if(el&&!window.SIM)el.classList.remove('on')}
 const barOpen=()=>$('abar')?.classList.contains('on');
 const askBar=()=>!!SEL&&SEL.k==='ask';
-const tutLk=(c,z)=>S.ctx==='tut'&&S.tn.p===1&&c.id==='saetta'&&z!=='CEN';
+const tutLk=(c,z)=>lezNo(c,z);
 const fitsZ=(c,z)=>{const sd=S.sides.p,d=D[c.id];return d.kind==='G'&&d.zones.includes(z)&&d.cost<=sd.fiato&&!zoneFull(sd,z)&&!tutLk(c,z)};
 /* Schierare e preparare si possono annullare finché non fai altro: niente carte pescate, niente dadi. */
 function conAnnulla(fn){const t=S.ctx==='tut'||window.SIM?null:JSON.stringify({S,uid});closeBar();fn();UNDO=t;render()}
 function annullaMossa(){if(!UNDO||!myTurn())return;const d=JSON.parse(UNDO);UNDO=null;S=d.S;uid=d.uid;closeBar();fx('card');render()}
-const schiera=(c,z)=>conAnnulla(()=>playG('p',c,z)),preparaC=c=>conAnnulla(()=>prepCard('p',c));
+const inAreaC=c=>conAnnulla(()=>mettiArea('p',c)),schiera=(c,z)=>conAnnulla(()=>playG('p',c,z)),preparaC=c=>{if(lezTieni(c)){closeBar();render();say(T('Questa ti serve: prepara un\'altra carta.'));return}conAnnulla(()=>prepCard('p',c))};
 function scegli(k){const l=TG[k];if(!l)return false;if(l.length>1){SEL.at=k;render();return true}const fn=l[0].fn;closeBar();fn&&fn();if(S)render();return true}
 function handClick(u){
   const c=S.sides.p.hand.find(x=>x.u===u);if(!c)return;
@@ -2655,8 +2826,21 @@ function slotTap(z){
   if(!sd.hand.some(c=>fitsZ(c,z))){render();const c=sd.hand.filter(c=>D[c.id].kind==='G'&&D[c.id].zones.includes(z));say(c.length?T`In ${ZN[z]} puoi schierare ${shortN(c[0].id)}, ma costa ${D[c[0].id].cost} Fiato e ne hai ${sd.fiato}.`:T`Nessun giocatore in mano può giocare in ${ZN[z]}.`);return}
   SEL={k:'z',z};render();
 }
+const orgHTML=sd=>orgoglio(sd)?`<i class="org" aria-label="${T('Orgoglio: +1 a tutti')}">+1</i>`:'';
+function areaTap(s){
+  const sd=S.sides[s];if(s==='a'||sd.area||!myTurn()){areaSheet(s);return}
+  closeBar();if(!sd.hand.some(c=>areaOK(sd,c))){render();areaSheet(s);return}
+  SEL={k:'tec'};render();
+}
+function areaSheet(s){
+  const sd=S.sides[s],me=s==='p',c=sd.area,re=me&&!c?sd.hand.filter(c=>eRea(c.id)):[];
+  openSheet(T('Area tecnica'),`${me&&c?fullCard(c.id,null,null,c.lv,c.fo):''}<p>${me?c?T`La tua Contromossa è pronta ed è già pagata. ${esc(NM.a)} vede che c'è una carta, ma non sa quale.`:T('Qui metti coperta una Parata! o una Reazione. La paghi subito e resta pronta finché non la usi, senza altro Fiato.'):c?T`${esc(NM.a)} ha una Contromossa pronta. Può essere una Parata!, un Fuorigioco, una Scivolata o un'altra Reazione: lo scopri quando scatta.`:T`${esc(NM.a)} non ha niente di pronto.`}</p>${me&&!c?`<p>${!re.length?T('Adesso non hai in mano nessuna Parata! o Reazione.'):myTurn()?T`${D[re[0].id].name} costa ${D[re[0].id].cost} Fiato e ne hai ${sd.fiato}.`:T('Si mette nel tuo turno.')}</p>`:me?`<p>${T('Se ne metti un\'altra, questa torna in mano.')}</p>`:''}`,[{label:T('Chiudi'),cls:'ghost',fn:()=>{}}]);
+}
+const areaHTML=(sd,mio)=>{const c=sd.area;if(!conArea()||!mio&&!c)return'';
+  const can=mio&&!c&&myTurn()&&sd.hand.some(c=>areaOK(sd,c)),en=c&&!SEEN.h.has('t'+c.u);if(c)SEEN.h.add('t'+c.u);
+  return`<button class="atec${c?' on':''}${can?' can':''}${en?' enter':''}" data-ui="area-${mio?'p':'a'}" aria-label="${T('Area tecnica')}: ${c?mio?esc(D[c.id].name):T('una carta coperta'):T('vuota')}">${c?'<i class="dorso"></i>':''}<em>${c?mio?esc(D[c.id].name):T('Contromossa'):T('Area tecnica')}</em></button>`};
 /* Accende i bersagli su quello che è già disegnato, così va bene anche mentre trascini. */
-const elsOf=k=>{const v=k.split(':')[1],q=k[0]==='p'?`.chip.mine[data-f="${v}"]`:k[0]==='a'?`.chip.theirs[data-f="${v}"]`:k[0]==='z'?`.slot.mine[data-slot="${v}"]`:k[0]==='h'?`#hand .hc[data-h="${v}"]`:k==='gol:a'?'#gtop .goal':'#gbot .goal';return[...document.querySelectorAll(q)]};
+const elsOf=k=>{const v=k.split(':')[1],q=k[0]==='p'?`.chip.mine[data-f="${v}"]`:k[0]==='a'?`.chip.theirs[data-f="${v}"]`:k[0]==='z'?`.slot.mine[data-slot="${v}"]`:k[0]==='h'?`#hand .hc[data-h="${v}"]`:k==='tec'?'#mybar .atec':k==='gol:a'?'#gtop .goal':'#gbot .goal';return[...document.querySelectorAll(q)]};
 function mirino(){
   if(window.SIM)return;
   document.querySelectorAll('.tgt').forEach(e=>e.classList.remove('tgt','over'));document.querySelectorAll('.tg').forEach(e=>e.remove());
@@ -2707,7 +2891,7 @@ function dragStart(){
   else{const f=sd.field.find(x=>x.u===d.f);if(!f||!d.mine||!myTurn())return false;SEL={k:'f',u:d.f}}
   barra();
   if(!d.h&&!Object.keys(TG).length){SEL=null;TG={};return false}
-  d.campo=d.h?mosse().btns.find(b=>!b.dis&&!b.at)||null:null;
+  d.campo=d.h?mosse().btns.find(b=>!b.dis&&(!b.at||b.at==='tec'))||null:null;
   $('abar').classList.remove('on');d.on=true;mirino();
   document.body.classList.add(d.h?'dragh':'dragf');
   if(d.h){d.el.classList.add('presa');const g=d.el.cloneNode(true);g.className=g.className.replace(/\b(sel|presa|enter|tgt)\b/g,'')+' gh';g.removeAttribute('data-h');g.style.setProperty('--hcw',d.el.offsetWidth+'px');document.body.append(g);d.gh=g;$('prep').classList.toggle('off',sd.prepDone)}
@@ -2837,7 +3021,7 @@ function lineHTML(sd,mine,z){
   const f0=sd.field.filter(f=>f.zone===z),grp=f=>{const k=SCH[f.id],i=f0.indexOf(f);return k?f0.findIndex(x=>SCH[x.id]===k):i};
   const fs=f0.map(f=>[f,grp(f)]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]),free=Math.max(0,FORMS[sd.form].lim[z]-fs.length);
   const selC=mine&&SEL&&SEL.k==='h'?sd.hand.find(c=>c.u===SEL.u):null;
-  const fits=c=>D[c.id].kind==='G'&&D[c.id].zones.includes(z)&&D[c.id].cost<=sd.fiato&&!(S.ctx==='tut'&&S.tn.p===1&&c.id==='saetta'&&z!=='CEN');
+  const fits=c=>D[c.id].kind==='G'&&D[c.id].zones.includes(z)&&D[c.id].cost<=sd.fiato&&!lezNo(c,z);
   const can=mine&&myTurn()&&free>0&&(selC?fits(selC):sd.hand.some(fits));
   const e=()=>mine?`<button class="slot mine${can?' can':''}" data-slot="${z}" aria-label="${T`Posto libero in ${ZN[z]}`}"><span class="tw">${can?'+':''}</span><span class="cn">${ZA[z]}</span></button>`:`<span class="slot theirs" aria-hidden="true"><span class="tw"></span><span class="cn">${ZA[z]}</span></span>`;
   const l=Math.floor(free/2);
@@ -2859,7 +3043,7 @@ function hint(){
   else x=h?`${T`<b>Palla a ${esc(shortN(h.id))}</b> (loro): pressalo!`}`:T('<b>Palla loro</b>: pressa per rubarla!');
   if(S.tn.p>=8)return(canDoSomething(true)?T('<b>Ultimo turno!</b> Chi schieri gioca subito'):T('<b>Ultimo turno</b>: hai fatto tutto'))+'<br>'+x;
   if(!p.prepDone&&p.hand.length){if(S.ball.owner==='p'&&h&&canAct(h))x=T`<b>Palla a ${esc(shortN(h.id))}</b>`;x+=T('<br>Trascina giù una carta: +1 Fiato')}   // riga corta: chi ha la palla si vede già in campo
-  else if(!canDoSomething())x+=T('<br>Hai fatto tutto: chiudi il turno');
+  else if(!canDoSomething(false,true))x+=puoArea()?T('<br>Ti avanza Fiato: prepara una Contromossa'):T('<br>Hai fatto tutto: chiudi il turno');
   return x;
 }
 let linesKey='';
@@ -2906,9 +3090,9 @@ function render(){
   if(DG)dragVia();
   if(SEL&&SEL.k!=='ask'&&(!myTurn()||(SEL.k==='h'?!S.sides.p.hand.some(c=>c.u===SEL.u):SEL.k==='f'?!S.sides.p.field.some(f=>f.u===SEL.u):SEL.k==='t'?!getH()||getH().u!==SEL.u:false)))closeBar();
   const p=S.sides.p,a=S.sides.a,tn=Math.max(S.tn.p,S.tn.a),my=myTurn(),myN=S.ctx==='car'&&CAR?CAR.team:T('Tu');
-  $('score').innerHTML=`<span class="tm me">${T`TU${crest(myN,true,24)}`}</span><span class="mid"><span class="gl"><span>${p.goals}</span><i>–</i><span>${a.goals}</span></span><span class="tn">${S.ht?T`2° tempo · ${tn}/8`:T`1° tempo · ${tn}/8`}</span></span><span class="tm cpu">${crest(NM.a,false,24)}${esc(abbr(NM.a))}</span>`;
-  $('cpubar').innerHTML=`${crest(NM.a,false,18)}<span class="who">${esc(NM.a)}</span><span class="pill mod" aria-label="${T`Modulo`}">${a.form}</span>${a.ment!=='eq'?`<span class="pill">${MENT[a.ment]}</span>`:''}<span class="sp"></span><span class="pill" aria-label="${T`${a.hand.length} carte in mano`}">${IC.cards}${a.hand.length}</span><span class="pill" aria-label="${T`Fiato ${a.fiato} su ${a.prep}`}">${IC.bolt}${a.fiato}/${a.prep}</span>`;
-  $('mybar').innerHTML=`${crest(myN,true,18)}<span class="who">${T`Tu`}</span><span class="pill" aria-label="${T`Fiato ${p.fiato} su ${p.prep}`}">${pips(p.fiato,p.prep)}</span><span class="pill mod" aria-label="${T`Modulo`}">${p.form}</span>${(()=>{const pm=p.field.flatMap(f=>(f.mods||[]).map(m=>`${D[m].name} (${shortN(f.id)})`));return pm.length?`<span class="pill gold">${esc(pm.join(', '))}</span>`:''})()}<span class="sp"></span><span class="pill" aria-label="${T`${p.deck.length} carte nel mazzo`}">${IC.deck}${p.deck.length}</span>`;
+  $('score').innerHTML=`<span class="tm me">${T`TU${crest(myN,true,24)}`}${orgHTML(p)}</span><span class="mid"><span class="gl"><span>${p.goals}</span><i>–</i><span>${a.goals}</span></span><span class="tn">${S.ht?T`2° tempo · ${tn}/8`:T`1° tempo · ${tn}/8`}</span></span><span class="tm cpu">${crest(NM.a,false,24)}${orgHTML(a)}${esc(abbr(NM.a))}</span>`;
+  $('cpubar').innerHTML=`${crest(NM.a,false,18)}<span class="who">${esc(NM.a)}</span><span class="pill mod" aria-label="${T`Modulo`}">${a.form}</span>${a.ment!=='eq'?`<span class="pill">${MENT[a.ment]}</span>`:''}<span class="sp"></span>${areaHTML(a,false)}<span class="pill" aria-label="${T`${a.hand.length} carte in mano`}">${IC.cards}${a.hand.length}</span><span class="pill" aria-label="${T`Fiato ${a.fiato} su ${a.prep}`}">${IC.bolt}${a.fiato}/${a.prep}</span>`;
+  $('mybar').innerHTML=`${crest(myN,true,18)}<span class="who">${T`Tu`}</span><span class="pill" aria-label="${T`Fiato ${p.fiato} su ${p.prep}`}">${pips(p.fiato,p.prep)}</span><span class="pill mod" aria-label="${T`Modulo`}">${p.form}</span>${(()=>{const pm=p.field.flatMap(f=>(f.mods||[]).map(m=>`${D[m].name} (${shortN(f.id)})`));return pm.length?`<span class="pill gold">${esc(pm.join(', '))}</span>`:''})()}<span class="sp"></span>${areaHTML(p,true)}<span class="pill" aria-label="${T`${p.deck.length} carte nel mazzo`}">${IC.deck}${p.deck.length}</span>`;
   amiAgg();
   const rows=[['DIF','ATT','top'],['CEN','CEN','mid'],['ATT','DIF','bot']];
   $('rows').innerHTML=rows.map(([oz,mz,k])=>{
@@ -2919,7 +3103,7 @@ function render(){
   $('hand').innerHTML=p.hand.map(c=>{const en=!SEEN.h.has(c.u);SEEN.h.add(c.u);return handCard(c.id,c.u,(playable(c)===false?'no ':'')+(en?'enter ':'')+(isPl(c.id)&&amico(c.id)?'ami ':'')+(SEL&&SEL.k==='h'&&SEL.u===c.u?'sel':''),c.lv,c.fo)}).join('')||T('<span class="empty">Mano vuota</span>');
   const mb=$('mentbtn');mb.className='ment '+p.ment+(my&&mentFatta()?' fatta':'');mb.innerHTML=`${T`<small>Mentalità</small><b>${MENT[p.ment]}</b>`}`;mb.disabled=!my;
   $('msg').innerHTML=hint();
-  const eb=$('endbtn');eb.disabled=!my;eb.classList.toggle('go',my&&!canDoSomething(S.tn.p>=8));
+  const eb=$('endbtn');eb.disabled=!my||S.ctx==='tut'&&(conc().k==='area'?!p.area:!scn().mira||!!S.chiusa||!mioF(scn().mira[S.tn.p-1]));eb.classList.toggle('go',my&&!canDoSomething(S.tn.p>=8));
   const l=S.log[0]||'',tk=$('ticker');tk.classList.remove('me','cpu','gol');const lc=logCls(l);if(lc)tk.classList.add(lc);
   if(l!==tkLast){$('tktx').textContent=l;$('tki').innerHTML=lc==='gol'?IC.ball:lc==='me'?crest(myN,true,18):lc==='cpu'?crest(NM.a,false,18):IC.whistle;tk.classList.remove('new');void tk.offsetWidth;tk.classList.add('new');tkLast=l}
   $('handwrap').classList.toggle('wait',!my&&!S.over);
@@ -2938,15 +3122,18 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#duel')){duel.skip&&duel.skip();return}
   const tm=e.target.closest('[data-tema]');if(tm){passa(()=>window.TEMA&&TEMA.scegli(tm.dataset.tema),'tema');tm.parentNode.querySelectorAll('[data-tema]').forEach(b=>b.setAttribute('aria-checked',b===tm));setTimeout(temaRender,60);return}
   const df=e.target.closest('[data-diff]');if(df){diffClick(df);return}
-  const ab=e.target.closest('[data-ab]');if(ab){const fn=abFns[ab.dataset.ab];closeBar();fn&&fn();if(S)render();return}
+  const ab=e.target.closest('[data-ab]');if(ab){const fn=abFns[ab.dataset.ab];abFns=[];closeBar();fn&&fn();if(S)render();return}
   if(e.target.closest('#undo')){annullaMossa();return}
   if(S&&SEL){const el=e.target.closest('.tgt');if(el){const k=Object.keys(TG).find(k=>elsOf(k).includes(el));if(k&&scegli(k))return}}
   if(e.target.closest('[data-abx]')){if(SEL&&SEL.at)SEL.at=null;else closeBar();render();return}
   const ui=e.target.closest('[data-ui]');if(ui){uiClick(ui.dataset.ui);return}
   const d=e.target.closest('[data-deck]');if(d){chooseForm(d.dataset.deck);return}
   const cv=e.target.closest('[data-car]');if(cv){fluido(cv,()=>carClick(cv));return}
-  if(e.target.closest('[data-tut]')){startTutorial();return}
+  if(e.target.closest('[data-tut]')){lezSheet();return}
   if(e.target.closest('#coachok')){hideTip();return}
+  if(e.target.closest('#coachx')){lezEsci();return}
+  if(e.target.closest('#coachno')){memo(COKEY,'no');hideTip();return}
+  if(e.target.closest('#coach'))return;
   if(!S)return;
   const h=e.target.closest('#hand [data-h]');if(h){handClick(+h.dataset.h);return}
   const f=e.target.closest('[data-f]');if(f){fieldClick(+f.dataset.f,f.dataset.m==='1');return}
@@ -2971,13 +3158,13 @@ if(TR&&!window.SIM){const tw=document.createTreeWalker(document.body,NodeFilter.
   document.querySelectorAll('[aria-label]').forEach(e=>{const v=e.getAttribute('aria-label'),r=T(v);if(r!==v)e.setAttribute('aria-label',r)})}
 document.querySelectorAll('[data-ui=lang]').forEach(b=>b.textContent=LANG.toUpperCase());
 document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=IC[e.dataset.ic]);
-carLoad();show('start');render();
+carLoad();show('start');render();novita();
 window.appBack=appBack;
 /* iPhone: Safari fa suonare l'audio solo dopo un tocco, quindi lo sblocchiamo al primo tocco. */
 const unlockAudio=()=>{if(SND.on){try{const c=ac();if(c){const b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0)}}catch(e){}}removeEventListener('touchend',unlockAudio,true);removeEventListener('click',unlockAudio,true)};
 addEventListener('touchend',unlockAudio,true);addEventListener('click',unlockAudio,true);
 Promise.race([document.fonts?document.fonts.ready:0,new Promise(r=>setTimeout(r,700))]).then(()=>document.body.classList.add('ready'));
-window.__tut={startTutorial};if(window.SIM)window.__api={newGame,startMatch,carNew,carPlay:()=>carPlay(),carBuy,get CAR(){return CAR},get S(){return S},genDeck,appBack,handCard,fullCard,D,ABIL,SCH,RAR,deckCheck,MZ,autoDeck,rosaHTML,RO,rosaClick,FORMS,DIVS,tec,mar,tir,bT,bM,bS,parVal,riskOf,shotVal};
+window.__tut={lezione,aiuto(){S.aiuto=true;lezTick()},stato:()=>S&&JSON.stringify({b:S.ball,t:S.turn,tn:S.tn,busy:S.busy,f:S.sides.p.fiato,pr:S.sides.p.prep,h:S.sides.p.hand.map(c=>c.id),p:S.sides.p.field.map(f=>f.id+'@'+f.zone+(f.tapped?'*':'')),a:S.sides.a.field.map(f=>f.id+'@'+f.zone+(f.tapped?'*':'')),log:S.log.slice(0,14)})};if(window.SIM)window.__api={newGame,startMatch,carNew,carPlay:()=>carPlay(),carBuy,get CAR(){return CAR},get S(){return S},genDeck,appBack,handCard,fullCard,D,ABIL,SCH,RAR,deckCheck,MZ,autoDeck,rosaHTML,RO,rosaClick,FORMS,DIVS,tec,mar,tir,bT,bM,bS,parVal,riskOf,shotVal};
 }
 </script>
 </body>

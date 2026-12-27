@@ -522,3 +522,66 @@ html[data-mov=tema]::view-transition-group(*){animation-duration:.26s;animation-
 .cmbl span{display:block;font:500 13.5px/1.4 var(--fb);margin-top:2px}.cmbl small{display:block;font:400 13px/1.4 var(--fb);color:var(--ink2);margin-top:2px}
 .quasi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quasi button{text-align:left;border-radius:18px;background:var(--foglio);padding:11px 14px;min-height:0}.quasi b{display:block;font:600 14px/1.25 var(--fe)}.quasi small{display:block;font:400 12.5px/1.3 var(--fb);color:var(--ink2);margin-top:2px}
 @media (max-width:374px){.gstrip .stl{left:6px;padding:0 7px;height:18px;font-size:10.5px}.gstrip .stl+.stl{right:6px}.gstrip .stl.on svg.i{display:none}#banner.ann{font-size:23px}#banner.ann small{font-size:14px}}
+
+/* lezioni: il Mister prende il posto del tabellone e resta lì finché il passo non è fatto; sul resto solo quello che serve */
+#coach button[hidden],#coach [hidden]{display:none}
+#coachno{background:none!important;color:var(--ink2)!important;padding:6px 12px!important}
+#coach.lez{top:calc(6px + var(--sat));bottom:auto;min-height:86px;padding:10px 46px 10px 84px;border-radius:24px!important;align-items:center;animation:none}
+#coach.lez .av{left:10px;width:64px;height:64px;margin-top:-32px}#coach.lez .av svg{width:70px;height:70px;bottom:-5px}
+#coach.lez b{font:700 12.5px/1 var(--fb);letter-spacing:0;color:var(--ink2);margin-right:8px}
+#coach.lez p{margin:5px 0 0;font:600 15.5px/1.25 var(--fb);text-wrap:balance}
+#coach.lez{left:8px;right:8px;width:auto;max-width:540px;margin:0 auto;transform:none;overflow:visible}
+#coach.lez #coachok{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--sab));width:min(340px,calc(100% - 48px));min-height:56px;font-size:18px}
+#coach.lez #coachx{position:absolute;right:4px;top:4px;min-height:40px;width:40px;padding:0;background:none;color:var(--ink2);font-size:15px}
+#coachpt{display:inline-flex;gap:5px;vertical-align:1px}#coachpt i{width:7px;height:7px;border-radius:50%;background:var(--ink2);opacity:.35}#coachpt i.f{background:var(--ok,#2f9a5c);opacity:1}#coachpt i.o{width:18px;border-radius:9px;background:var(--bot);opacity:1}
+body[data-lez] :is(.hud,.side.opp,.tkrow,.dock>.ment,.dock>.msg,.dock>.end){visibility:hidden}
+body[data-lez] :is(.stl,.hand .empty){display:none}
+body[data-lez] .dock{background:none;box-shadow:none}
+body[data-lez] .side.mine :is(.mod,.mod~.pill){visibility:hidden}
+body:is([data-con="tira"],[data-con="passa"],[data-con="ferma"],[data-con="ruba"]) :is(.side.mine,.handwrap){visibility:hidden}
+body[data-con="fiato"] .dock>.end{visibility:visible}
+@media (max-width:374px),(max-height:720px){
+ body[data-lez] :is(.side.opp,.tkrow){display:none}body[data-lez] #game .hud{height:92px}
+ #coach.lez{min-height:84px;padding:8px 36px 8px 72px}#coach.lez .av{left:8px;width:54px;height:54px;margin-top:-27px}#coach.lez .av svg{width:60px;height:60px}
+ #coach.lez p{font-size:14.5px;line-height:1.2;margin-top:4px}#coach.lez #coachok{min-height:50px;bottom:calc(8px + var(--sab))}
+}
+/* acceso dal Mister: il cerchio sta attorno al gettone, non a tutta la fascia */
+.chip.hl{outline:none!important;animation:none}.chip.hl .tw{outline:5px solid var(--oro)!important;outline-offset:3px;border-radius:50%;animation:hlp 1s ease-in-out infinite}
+
+/* Area tecnica: il posto tratteggiato a bordo campo e la carta coperta (la Contromossa) */
+.dorso{display:block;border-radius:22%/16%;background:repeating-linear-gradient(45deg,rgba(255,255,255,.13) 0 2px,transparent 2px 5px),linear-gradient(160deg,#ff8a4a,#d8380f);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.88),0 1px 4px rgba(4,30,18,.4)}
+.atec{position:relative;flex:0 1 auto;min-width:0;display:inline-flex;align-items:center;gap:6px;height:26px;min-height:0;padding:0 10px;border:0;border-radius:9px;background:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 26%,transparent);color:var(--ink2);font:600 12px/1 var(--fb);cursor:pointer}
+.atec::after{content:'';position:absolute;inset:-9px -4px}
+.atec em{font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side:not(:has(.atec.on)) .atec{border:1.5px dashed color-mix(in srgb,var(--ink) 38%,transparent);box-shadow:none}
+.atec.can{border-color:var(--me)!important;color:color-mix(in srgb,var(--me) 72%,var(--ink))}
+.atec .dorso{flex:none;width:14px;height:19px}
+.atec.on{color:var(--ink);background:var(--alto);box-shadow:none;padding-left:7px}
+.side.opp .atec.on{background:color-mix(in srgb,var(--rosso) 20%,var(--alto));color:color-mix(in srgb,var(--rosso) 60%,var(--ink));animation:atOcchio 2.4s ease-in-out infinite}
+@keyframes atOcchio{0%,60%,100%{box-shadow:0 0 0 0 transparent}30%{box-shadow:0 0 0 3px color-mix(in srgb,var(--rosso) 42%,transparent)}}
+.atec.enter .dorso{animation:atGiu .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes atGiu{from{opacity:0;transform:translateY(-16px) rotate(-24deg) scale(1.7)}}
+.atec.tgt{border-color:transparent!important;background:var(--me);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--me) 34%,transparent)!important;animation:hlp 1s ease-in-out infinite}.atec.tgt.over{transform:scale(1.12)}
+.side:has(.atec.tgt){overflow:visible}.side.opp:has(.atec),.side.mine:has(.atec){overflow:visible}
+.side.opp .atec.on{flex:none;padding:0 9px 0 8px}.side.opp .mod+.pill~.atec.on em{display:none}
+@media (max-width:374px){.side.opp .atec.on em{display:none}.atec{padding:0 8px;font-size:11.5px}}
+/* la Contromossa si gira */
+.cm-c{position:relative;width:118px;height:150px;margin:8px auto 4px;transform-style:preserve-3d;animation:cmG 1s .1s cubic-bezier(.3,.7,.2,1) both}
+.cm-c>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cm-c .dorso{border-radius:18px;box-shadow:inset 0 0 0 4px rgba(255,255,255,.9),var(--s2);background-size:auto}
+.cm-f{transform:rotateY(180deg);border-radius:18px;overflow:hidden;box-shadow:var(--s2);background:var(--alto)}.cm-f svg,.cm-f img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes cmG{0%{transform:perspective(700px) translateY(14px) scale(.7) rotateY(0)}35%{transform:perspective(700px) scale(1.06) rotateY(0)}100%{transform:perspective(700px) rotateY(180deg)}}
+.dl.cm .dl-r{animation-delay:.8s}.dl.cm .dl-r small{display:block;font:600 15px/1.2 var(--fb);letter-spacing:0;color:var(--ink2);margin-top:5px}
+@media (prefers-reduced-motion:reduce){.cm-c{animation:none;transform:rotateY(180deg)}.side.opp .atec.on,.atec.tgt{animation:none}}
+/* carte con un testo lungo: la spiegazione sopra, i tasti sotto a tutta larghezza */
+.abar.mini.lungo{flex-wrap:wrap;padding-right:52px;gap:9px}.abar.mini.lungo .ab-h{flex:1 1 100%}.abar.mini.lungo .ab-b{flex:1 1 100%}.abar.mini.lungo .ab-b button{flex:1 1 0}.abar.mini.lungo>.ab-x{position:absolute;right:10px;top:10px}
+.abar.mini.lungo .ab-b{margin-right:-40px}
+/* Orgoglio: chi è sotto ha +1, scritto accanto al nome */
+.sb .tm .org{flex:none;align-self:flex-end;margin:0 -4px 5px -19px;font:800 10.5px/1 var(--fb);font-style:normal;padding:3px 4px;border-radius:999px;background:var(--rosso);color:#fff;box-shadow:0 0 0 2px var(--alto);z-index:1;animation:orgE .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes orgE{from{transform:scale(.2)}}
+/* lezione sull'Area tecnica: Fine turno e la mano nei primi due esercizi, solo la loro carta coperta nel terzo */
+body[data-con="area"] .dock>.end{visibility:visible}
+body[data-con="arealoro"] :is(.side.mine,.handwrap){visibility:hidden}
+body[data-con="arealoro"] .side.opp{display:flex}body[data-con="arealoro"] .side.opp .atec{visibility:visible}body[data-con="arealoro"] .side.opp .atec em{display:inline!important}
+@media (min-width:375px) and (min-height:721px){body[data-con="arealoro"] #game .hud{height:88px}}
+.atec.hl{outline:4px solid var(--oro)!important;outline-offset:3px}
